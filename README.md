@@ -14,6 +14,8 @@ Cada usuario entra con su cuenta de Google y ve únicamente sus sitios.
 
 **Compartir.** Un sitio se puede pasar a alguien sin cuenta: el botón genera un enlace de solo lectura que enseña nombre, categoría, ubicación, teléfonos, web y fotos. Las notas no viajan salvo que se active un interruptor en el propio diálogo, sitio por sitio; el veredicto, el favorito y la fecha no viajan nunca — son para uno mismo. El enlace se revoca cuando se quiera, y a partir de ahí deja de funcionar para todas las copias que se hayan repartido.
 
+**Guardar un sitio compartido.** Quien abre un enlace con la sesión iniciada puede guardarlo en su lista con un botón. Se lleva una copia independiente de lo que enseña el enlace, fotos incluidas, y entra como pendiente. Sin sesión, la página ofrece entrar y vuelve al mismo sitio.
+
 **Alta, edición y borrado** en un diálogo, sin cambiar de página. El botón de guardar está inactivo mientras no haya un cambio real, así que abrir un sitio para mirarlo y cerrarlo no reescribe la fila.
 
 **Fotos.** Hasta cinco por sitio. Se comprimen en el navegador a JPEG de 1600 px antes de subirse — una foto de móvil de 4 MB se queda en unos 300 KB — y se suben directamente a Storage, sin pasar por el servidor. Los HEIC de iPhone se convierten en el propio navegador.

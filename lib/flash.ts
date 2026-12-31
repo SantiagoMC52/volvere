@@ -64,6 +64,21 @@ export const FLASH_MESSAGES = {
 		type: 'error',
 		description: 'Error con el enlace para compartir.'
 	},
+	'shared-place-saved': {
+		type: 'success',
+		description: 'Guardado en tu lista como pendiente.'
+	},
+	'shared-place-saved-without-images': {
+		type: 'warning',
+		description:
+			'Guardado en tu lista como pendiente, pero falta alguna foto.'
+	},
+	// Names the likeliest cause: the link was revoked with the page open.
+	'shared-place-save-error': {
+		type: 'error',
+		description:
+			'No se ha podido guardar el sitio. Puede que el enlace ya no funcione.'
+	},
 	'share-notes-error': {
 		type: 'error',
 		description: 'No se ha podido cambiar si se comparten las notas.'
