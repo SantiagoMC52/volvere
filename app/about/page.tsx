@@ -203,15 +203,23 @@ export default async function AboutPage() {
 	);
 }
 
-// One button for both cases: signing in with Google also creates the account
-// when there isn't one yet.
+// Sign-ups are closed in Supabase, which the app can't see from here, so the
+// line under the button is fixed copy: it tells a stranger before they go
+// through Google only to be turned away. Drop it if sign-ups open again.
 function AccountAction({ signedIn }: { signedIn: boolean }) {
 	return (
-		<Link
-			href={signedIn ? '/' : '/login'}
-			className={cn(buttonVariants({ size: 'lg' }), 'px-4')}
-		>
-			{signedIn ? 'Ir a mi lista' : 'Entrar con Google'}
-		</Link>
+		<div className="flex flex-col items-start gap-2">
+			<Link
+				href={signedIn ? '/' : '/login'}
+				className={cn(buttonVariants({ size: 'lg' }), 'px-4')}
+			>
+				{signedIn ? 'Ir a mi lista' : 'Entrar en mi cuenta'}
+			</Link>
+			{!signedIn && (
+				<p className="text-muted-foreground text-xs">
+					Ahora mismo Volveré no admite cuentas nuevas.
+				</p>
+			)}
+		</div>
 	);
 }
