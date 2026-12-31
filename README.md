@@ -16,6 +16,8 @@ Cada usuario entra con su cuenta de Google y ve únicamente sus sitios.
 
 **Guardar un sitio compartido.** Quien abre un enlace con la sesión iniciada puede guardarlo en su lista con un botón. Se lleva una copia independiente de lo que enseña el enlace, fotos incluidas, y entra como pendiente. Sin sesión, la página ofrece entrar y vuelve al mismo sitio.
 
+**Qué es Volveré.** Una página pública en `/about` explica la app a quien llega al login o a un sitio compartido sin conocerla.
+
 **Alta, edición y borrado** en un diálogo, sin cambiar de página. El botón de guardar está inactivo mientras no haya un cambio real, así que abrir un sitio para mirarlo y cerrarlo no reescribe la fila.
 
 **Fotos.** Hasta cinco por sitio. Se comprimen en el navegador a JPEG de 1600 px antes de subirse — una foto de móvil de 4 MB se queda en unos 300 KB — y se suben directamente a Storage, sin pasar por el servidor. Los HEIC de iPhone se convierten en el propio navegador.
@@ -88,6 +90,7 @@ app/
   places/[id]/page.tsx    detalle
   places/actions.ts       Server Actions: crear, editar, borrar, compartir
   s/[token]/              página pública de un enlace compartido
+  about/                  página pública que explica la app
   login/                  página y acción de login
   auth/callback/route.ts  vuelta de Google, intercambio del código
 components/

@@ -160,15 +160,25 @@ export default async function SharedPlacePage({
 			    stranger from a user signed out in this browser, and a stranger
 			    may not even be able to sign up. */}
 			{!signedIn && (
-				<p className="text-muted-foreground text-center text-sm">
-					¿Usas Volveré?{' '}
-					<Link
-						href={`/login?next=${encodeURIComponent(`/s/${token}`)}`}
-						className="text-primary underline-offset-4 hover:underline"
-					>
-						Entra para guardarlo en tu lista
-					</Link>
-				</p>
+				<div className="text-muted-foreground flex flex-col items-center gap-2 text-center text-sm">
+					<p>
+						¿Usas Volveré?{' '}
+						<Link
+							href={`/login?next=${encodeURIComponent(`/s/${token}`)}`}
+							className="text-primary underline-offset-4 hover:underline"
+						>
+							Entra para guardarlo en tu lista
+						</Link>
+					</p>
+					<p>
+						<Link
+							href="/about"
+							className="underline-offset-4 hover:underline"
+						>
+							¿Qué es Volveré?
+						</Link>
+					</p>
+				</div>
 			)}
 		</div>
 	);
