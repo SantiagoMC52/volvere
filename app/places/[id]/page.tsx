@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { DeletePlaceButton } from '@/components/places/delete-place-button';
+import { FavoriteButton } from '@/components/places/favorite-button';
 import { PlaceCategoryBadge } from '@/components/places/place-category-badge';
 import { PlaceField } from '@/components/places/place-field';
 import { PlaceFormDialog } from '@/components/places/place-form-dialog';
@@ -61,9 +62,18 @@ export default async function PlacePage({
 
 			<header className="flex flex-wrap items-start justify-between gap-4">
 				<div className="flex min-w-0 flex-col items-start gap-2">
-					<h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">
-						{place.name}
-					</h1>
+					{/* Beside the title rather than with the actions: a fourth
+					    button there doesn't fit a phone's width. */}
+					<div className="flex items-start gap-2">
+						<h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">
+							{place.name}
+						</h1>
+						<FavoriteButton
+							placeId={place.id}
+							placeName={place.name}
+							favorite={place.favorite}
+						/>
+					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						<WouldReturnBadge
 							value={place.wouldReturn}

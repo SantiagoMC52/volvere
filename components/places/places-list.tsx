@@ -2,6 +2,7 @@
 
 import {
 	ArrowUpDownIcon,
+	HeartIcon,
 	ListFilterIcon,
 	SearchIcon,
 	TagIcon,
@@ -28,6 +29,7 @@ import {
 } from '@/lib/place-category';
 import {
 	CATEGORY_PARAM,
+	FAVORITE_PARAM,
 	FILTER_PARAMS,
 	QUERY_PARAM,
 	SORT_PARAM,
@@ -127,6 +129,9 @@ export function PlacesList({ places }: PlacesListProps) {
 			'all'
 		)
 	);
+	const [favoritesOnly, setFavoritesOnly] = useState(
+		() => searchParams.get(FAVORITE_PARAM) === '1'
+	);
 	const [sort, setSort] = useState(() =>
 		optionOrDefault(SORT_OPTIONS, searchParams.get(SORT_PARAM), 'recent')
 	);
@@ -168,12 +173,15 @@ export function PlacesList({ places }: PlacesListProps) {
 		if (category !== 'all') {
 			params.set(CATEGORY_PARAM, category);
 		}
+		if (favoritesOnly) {
+			params.set(FAVORITE_PARAM, '1');
+		}
 		if (sort !== 'recent') {
 			params.set(SORT_PARAM, sort);
 		}
 
 		return params.toString();
-	}, [query, status, category, sort]);
+	}, [query, status, category, favoritesOnly, sort]);
 
 	const [linkSearch, setLinkSearch] = useState(filterSearch);
 
@@ -213,9 +221,10 @@ export function PlacesList({ places }: PlacesListProps) {
 				place =>
 					matchesQuery(place, query) &&
 					(status === 'all' || place.wouldReturn === status) &&
-					(category === 'all' || place.category === category)
+					(category === 'all' || place.category === category) &&
+					(!favoritesOnly || place.favorite)
 			),
-		[places, query, status, category]
+		[places, query, status, category, favoritesOnly]
 	);
 
 	// getPlaces() already returns newest first, so 'oldest' is that same list
@@ -242,12 +251,15 @@ export function PlacesList({ places }: PlacesListProps) {
 	}
 
 	const filtersActive =
-		query !== '' || status !== 'all' || category !== 'all';
+		query !== '' || status !== 'all' || category !== 'all' || favoritesOnly;
+	const noFavoritesYet =
+		favoritesOnly && !places.some(place => place.favorite);
 
 	function clearFilters() {
 		setQuery('');
 		setStatus('all');
 		setCategory('all');
+		setFavoritesOnly(false);
 	}
 
 	return (
@@ -395,13 +407,40 @@ export function PlacesList({ places }: PlacesListProps) {
 							))}
 						</SelectContent>
 					</Select>
+
+					{/* Last on purpose: on a phone it fills the gap beside the sort
+					    select, where first it pushed the bar to a third row. */}
+					<Button
+						variant="outline"
+						size="sm"
+						aria-pressed={favoritesOnly}
+						onClick={() => setFavoritesOnly(current => !current)}
+						className={cn(
+							'min-h-9 sm:min-h-0',
+							favoritesOnly &&
+								'border-favorite/40 bg-favorite/10 hover:bg-favorite/15 dark:border-favorite/40 dark:bg-favorite/10 dark:hover:bg-favorite/15'
+						)}
+					>
+						<HeartIcon
+							className={cn(
+								'size-3.5',
+								favoritesOnly
+									? 'text-favorite fill-current'
+									: 'text-muted-foreground'
+							)}
+							aria-hidden="true"
+						/>
+						Favoritos
+					</Button>
 				</div>
 			</div>
 
 			{sorted.length === 0 ? (
 				<div className="border-border bg-card/50 flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-16 text-center">
 					<p className="text-muted-foreground max-w-sm text-sm text-balance">
-						Ningún sitio coincide con la búsqueda o el filtro.
+						{noFavoritesYet
+							? 'Aún no tienes favoritos. Toca el corazón de un sitio para guardarlo aquí.'
+							: 'Ningún sitio coincide con la búsqueda o el filtro.'}
 					</p>
 					{filtersActive && (
 						<Button

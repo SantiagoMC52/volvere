@@ -26,6 +26,8 @@ export interface Place {
 	wouldReturn: WouldReturn;
 	category: PlaceCategory;
 	createdAt: string;
+	// On top of the status, not instead of it: any place can be a favourite.
+	favorite: boolean;
 	// Present only while the place has a public link. It is the credential for
 	// that link, so it never leaves the owner's own pages.
 	shareToken?: string;
