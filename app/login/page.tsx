@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { VolvereMark } from '@/components/icons/volvere';
 import { loginErrorMessage, sanitizeNextPath } from '@/lib/auth';
@@ -48,6 +50,14 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
 
 				<p className="text-muted-foreground/80 mt-5 text-center text-xs text-balance">
 					Solo con tu cuenta de Google. Sin contraseñas que recordar.
+				</p>
+				<p className="mt-3 text-center text-sm">
+					<Link
+						href="/about"
+						className="text-primary underline-offset-4 hover:underline"
+					>
+						¿Qué es Volveré?
+					</Link>
 				</p>
 			</div>
 		</div>

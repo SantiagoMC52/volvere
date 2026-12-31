@@ -16,6 +16,57 @@ const STATUS_ACCENT: Record<WouldReturn, string> = {
 	pending: 'bg-status-pending'
 };
 
+// The card's look, apart from what makes it a link: the /about page draws its
+// examples with these two so they can't drift from the real thing.
+export function placeCardClassName(wouldReturn: WouldReturn): string {
+	return cn(
+		'border-border/70 bg-card ring-black/3 dark:ring-white/5 relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm ring-1 transition-all duration-200 group-hover:border-primary/40 group-hover:shadow-lg',
+		// Dashed reads as "not filled in yet", so a place still to visit
+		// stands apart from the ones with a verdict.
+		wouldReturn === 'pending' &&
+			'border-status-pending/50 group-hover:border-status-pending border-dashed'
+	);
+}
+
+interface PlaceCardContentProps {
+	place: Pick<Place, 'name' | 'description' | 'wouldReturn' | 'category'>;
+	heading?: 'h2' | 'p';
+}
+
+export function PlaceCardContent({
+	place,
+	heading: Heading = 'h2'
+}: PlaceCardContentProps) {
+	const description = place.description.trim();
+
+	return (
+		<>
+			<span
+				aria-hidden="true"
+				className={cn(
+					'absolute inset-y-0 left-0 w-1 opacity-80 transition-opacity group-hover:opacity-100',
+					STATUS_ACCENT[place.wouldReturn]
+				)}
+			/>
+			{/* `wrap-anywhere`, not `wrap-break-word`: the single mobile
+			    column is sized by its content. See place-link.tsx. */}
+			<Heading className="pr-8 leading-snug font-semibold tracking-tight text-balance wrap-anywhere">
+				{place.name}
+			</Heading>
+
+			{description && (
+				<p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
+					{description}
+				</p>
+			)}
+			<div className="mt-auto flex flex-wrap items-center gap-1.5">
+				<WouldReturnBadge value={place.wouldReturn} />
+				<PlaceCategoryBadge value={place.category} />
+			</div>
+		</>
+	);
+}
+
 interface PlaceCardProps {
 	place: Place;
 	// Position in the list currently on screen, used only for the first-paint
@@ -31,8 +82,6 @@ export function PlaceCard({
 	listSearch,
 	onFavoriteRemoved
 }: PlaceCardProps) {
-	const description = place.description.trim();
-
 	return (
 		<li
 			// A gentle stagger on first paint only — capped so a long list
@@ -50,36 +99,9 @@ export function PlaceCard({
 							? `/places/${place.id}?${listSearch}`
 							: `/places/${place.id}`
 					}
-					className={cn(
-						'border-border/70 bg-card ring-black/3 dark:ring-white/5 relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm ring-1 transition-all duration-200 group-hover:border-primary/40 group-hover:shadow-lg',
-						// Dashed reads as "not filled in yet", so a place still
-						// to visit stands apart from the ones with a verdict.
-						place.wouldReturn === 'pending' &&
-							'border-status-pending/50 group-hover:border-status-pending border-dashed'
-					)}
+					className={placeCardClassName(place.wouldReturn)}
 				>
-					<span
-						aria-hidden="true"
-						className={cn(
-							'absolute inset-y-0 left-0 w-1 opacity-80 transition-opacity group-hover:opacity-100',
-							STATUS_ACCENT[place.wouldReturn]
-						)}
-					/>
-					{/* `wrap-anywhere`, not `wrap-break-word`: the single mobile
-					    column is sized by its content. See place-link.tsx. */}
-					<h2 className="pr-8 leading-snug font-semibold tracking-tight text-balance wrap-anywhere">
-						{place.name}
-					</h2>
-
-					{description && (
-						<p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
-							{description}
-						</p>
-					)}
-					<div className="mt-auto flex flex-wrap items-center gap-1.5">
-						<WouldReturnBadge value={place.wouldReturn} />
-						<PlaceCategoryBadge value={place.category} />
-					</div>
+					<PlaceCardContent place={place} />
 				</Link>
 				<FavoriteButton
 					placeId={place.id}

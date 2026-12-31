@@ -10,7 +10,8 @@ import { createServerClient } from '@supabase/ssr';
 // user back, and bouncing it to /login would mean the code is never exchanged.
 // /s is the share links: whoever opens one has no account, and sending them to
 // a login would defeat the entire point of the link.
-const PUBLIC_PATHS = ['/login', '/auth/callback', '/s'];
+// /about explains the app to exactly those people.
+const PUBLIC_PATHS = ['/login', '/auth/callback', '/s', '/about'];
 
 function isPublicPath(pathname: string) {
 	return PUBLIC_PATHS.some(
