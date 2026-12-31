@@ -89,6 +89,25 @@ export async function getPlaceById(id: string): Promise<Place | undefined> {
 	return data ? toPlace(data) : undefined;
 }
 
+// Whether a share link points at one of the caller's own places. RLS is what
+// answers: somebody else's row never comes back, whatever its token.
+export async function isOwnSharedPlace(token: string): Promise<boolean> {
+	const supabase = await createClient();
+	const { data, error } = await supabase
+		.from('places')
+		.select('id')
+		.eq('share_token', token)
+		.maybeSingle();
+
+	if (error) {
+		throw new Error(
+			`No se ha podido comprobar de quién es el sitio: ${error.message}`
+		);
+	}
+
+	return data !== null;
+}
+
 export interface PlaceInput {
 	name: string;
 	description: string | null;

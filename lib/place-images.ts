@@ -156,7 +156,7 @@ export async function removePlaceImageObjects(placeId: string): Promise<void> {
 
 // Non-fatal on purpose: the database already says what the user asked for, and
 // failing the whole action over leftover bytes would be worse than logging it.
-async function removeImageObjects(paths: string[]): Promise<void> {
+export async function removeImageObjects(paths: string[]): Promise<void> {
 	if (paths.length === 0) {
 		return;
 	}

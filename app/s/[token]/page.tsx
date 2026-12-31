@@ -5,6 +5,7 @@ import {
 	MapPinIcon,
 	PhoneIcon
 } from 'lucide-react';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { VolvereMark } from '@/components/icons/volvere';
@@ -12,9 +13,12 @@ import { PlaceCategoryBadge } from '@/components/places/place-category-badge';
 import { PlaceField } from '@/components/places/place-field';
 import { PlaceGallery } from '@/components/places/place-gallery';
 import { PlaceLink } from '@/components/places/place-link';
+import { SaveSharedPlaceButton } from '@/components/places/save-shared-place-button';
 import { toLocationLink } from '@/lib/location';
 import { toPhoneList } from '@/lib/phone';
+import { isOwnSharedPlace } from '@/lib/places';
 import { getSharedPlace, getSharedPlaceImages } from '@/lib/shared-places';
+import { getClaims } from '@/lib/supabase/server';
 
 // The one page anyone can open. What it may show is decided in SQL by
 // public.get_shared_place, not here: the verdict and the date never reach this
@@ -45,7 +49,13 @@ export default async function SharedPlacePage({
 		notFound();
 	}
 
-	const images = await getSharedPlaceImages(token);
+	// Only decides which button to draw, so the local check is enough; saving
+	// goes through getUser() in the action.
+	const signedIn = (await getClaims()) !== null;
+	const [images, isOwner] = await Promise.all([
+		getSharedPlaceImages(token),
+		signedIn && isOwnSharedPlace(token)
+	]);
 	const locationLink = place.location && toLocationLink(place.location);
 	const phones = toPhoneList(place);
 
@@ -58,10 +68,12 @@ export default async function SharedPlacePage({
 		<div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pt-6 pb-12 sm:px-8 sm:pt-8">
 			{/* The layout's header only renders for a signed-in user, so this is
 			    the only thing telling a visitor where the page comes from. */}
-			<div className="text-muted-foreground flex items-center gap-2">
-				<VolvereMark className="size-5 shrink-0" />
-				<span className="text-sm font-medium">Volveré</span>
-			</div>
+			{!signedIn && (
+				<div className="text-muted-foreground flex items-center gap-2">
+					<VolvereMark className="size-5 shrink-0" />
+					<span className="text-sm font-medium">Volveré</span>
+				</div>
+			)}
 
 			<div className="flex flex-col items-start gap-2">
 				<h1 className="text-3xl font-semibold tracking-tight wrap-anywhere">
@@ -73,6 +85,12 @@ export default async function SharedPlacePage({
 						value={place.category}
 						className="px-3 py-1 text-sm"
 					/>
+				)}
+				{/* The owner opening their own link already has the place. */}
+				{signedIn && !isOwner && (
+					<div className="pt-2">
+						<SaveSharedPlaceButton token={token} />
+					</div>
 				)}
 			</div>
 
@@ -137,6 +155,21 @@ export default async function SharedPlacePage({
 					<PlaceGallery images={images} placeName={place.name} />
 				)}
 			</PlaceField>
+
+			{/* A quiet line rather than the button: there is no telling a
+			    stranger from a user signed out in this browser, and a stranger
+			    may not even be able to sign up. */}
+			{!signedIn && (
+				<p className="text-muted-foreground text-center text-sm">
+					¿Usas Volveré?{' '}
+					<Link
+						href={`/login?next=${encodeURIComponent(`/s/${token}`)}`}
+						className="text-primary underline-offset-4 hover:underline"
+					>
+						Entra para guardarlo en tu lista
+					</Link>
+				</p>
+			)}
 		</div>
 	);
 }
