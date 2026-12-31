@@ -5,7 +5,6 @@ import {
 	startTransition,
 	useActionState,
 	useCallback,
-	useEffect,
 	useRef,
 	useState,
 	type ChangeEvent,
@@ -173,10 +172,29 @@ interface PlaceFormDialogProps {
 
 export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 	const [open, setOpen] = useState(false);
-	const action = place
-		? (prevState: PlaceFormState, formData: FormData) =>
-				updatePlace(place.id, prevState, formData)
-		: createPlace;
+	// Keys written by the submit in flight, to clean up if the action fails.
+	const uploadedRef = useRef<string[]>([]);
+
+	// Toasts as soon as the save answers, not in an effect on `state`: adding
+	// the very first place swaps the empty state for the list, which unmounts
+	// this dialog before any effect of its own would run.
+	const action = async (prevState: PlaceFormState, formData: FormData) => {
+		const result = place
+			? await updatePlace(place.id, prevState, formData)
+			: await createPlace(prevState, formData);
+
+		if (result?.ok) {
+			showFlash(place ? 'place-updated' : 'place-created');
+		} else {
+			showFlash(place ? 'place-update-error' : 'place-create-error');
+			// The photos reached Storage but no row points at them. The picked
+			// files are still in state, so retrying uploads them again.
+			void removeUploadedImages(uploadedRef.current);
+		}
+		uploadedRef.current = [];
+
+		return result;
+	};
 	const [state, formAction, pending] = useActionState(action, initialState);
 
 	// The text fields are uncontrolled and reset via the <form> `key` below,
@@ -277,8 +295,6 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 	// the save too: those photos are not in `picked` until it finishes.
 	const [processingImages, setProcessingImages] = useState(false);
 	const [uploading, setUploading] = useState(false);
-	// Keys written by the submit in flight, to clean up if the action fails.
-	const uploadedRef = useRef<string[]>([]);
 
 	// Close the dialog once the action succeeds. Adjusting state during render
 	// (vs. a useEffect) avoids an extra commit; the form below is keyed on
@@ -292,31 +308,6 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 			setOpen(false);
 		}
 	}
-
-	// Plain strings rather than `place` itself in the effect's deps: their
-	// values are stable across the re-render an edit triggers, so the toast
-	// isn't replayed when a new `place` object arrives.
-	const successFlash = place ? 'place-updated' : 'place-created';
-	const errorFlash = place ? 'place-update-error' : 'place-create-error';
-
-	// Toasting is a side effect on an external system (the toast manager),
-	// so unlike the state adjustment above it belongs in an effect. Both
-	// actions finish on this page, so the toast can fire directly here —
-	// no need for the redirect-surviving flash in lib/flash.ts.
-	useEffect(() => {
-		if (!state) {
-			return;
-		}
-
-		showFlash(state.ok ? successFlash : errorFlash);
-
-		// The photos reached Storage but no row points at them. The picked
-		// files are still in state, so retrying uploads them again.
-		if (!state.ok) {
-			void removeUploadedImages(uploadedRef.current);
-		}
-		uploadedRef.current = [];
-	}, [state, successFlash, errorFlash]);
 
 	// Wraps the action: the photos have to be in Storage first, since all the
 	// Server Action receives is their object keys.
