@@ -41,6 +41,7 @@
 	--color-status-no: var(--status-no);
 	--color-status-maybe: var(--status-maybe);
 	--color-status-pending: var(--status-pending);
+	--color-favorite: var(--favorite);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-accent: var(--accent);
 	--color-muted-foreground: var(--muted-foreground);
@@ -105,6 +106,8 @@
 	--status-no: oklch(0.55 0.2 25);
 	--status-maybe: oklch(0.52 0.12 75);
 	--status-pending: oklch(0.5 0.09 305);
+	/* The favourites heart. Pink, to keep it off the red of --status-no. */
+	--favorite: oklch(0.6 0.22 355);
 	--destructive: oklch(0.55 0.2 25);
 	--border: oklch(0.91 0.008 265);
 	--input: oklch(0.91 0.008 265);
@@ -162,6 +165,7 @@
 		--status-no: oklch(0.7 0.17 25);
 		--status-maybe: oklch(0.8 0.13 80);
 		--status-pending: oklch(0.77 0.07 305);
+		--favorite: oklch(0.72 0.19 355);
 		--destructive: oklch(0.7 0.17 25);
 		--border: oklch(1 0 0 / 12%);
 		--input: oklch(1 0 0 / 15%);
