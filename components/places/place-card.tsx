@@ -1,17 +1,19 @@
 import Link from 'next/link';
 
+import { FavoriteButton } from '@/components/places/favorite-button';
 import { PlaceCategoryBadge } from '@/components/places/place-category-badge';
 import { WouldReturnBadge } from '@/components/places/would-return-badge';
 import { cn } from '@/lib/utils';
 import type { Place, WouldReturn } from '@/types/place';
 
-// Same three hues as WouldReturnBadge (see the palette note in
+// Same hues as WouldReturnBadge (see the palette note in
 // app/globals.css), used here as a solid strip instead of a text/tint pair —
 // the card gives its status colour away before you even read the badge.
 const STATUS_ACCENT: Record<WouldReturn, string> = {
 	yes: 'bg-status-yes',
 	no: 'bg-status-no',
-	maybe: 'bg-status-maybe'
+	maybe: 'bg-status-maybe',
+	pending: 'bg-status-pending'
 };
 
 interface PlaceCardProps {
@@ -20,9 +22,15 @@ interface PlaceCardProps {
 	// stagger below — not a stable identity, so don't use it as a key.
 	index: number;
 	listSearch: string;
+	onFavoriteRemoved?: () => void;
 }
 
-export function PlaceCard({ place, index, listSearch }: PlaceCardProps) {
+export function PlaceCard({
+	place,
+	index,
+	listSearch,
+	onFavoriteRemoved
+}: PlaceCardProps) {
 	const description = place.description.trim();
 
 	return (
@@ -32,37 +40,55 @@ export function PlaceCard({ place, index, listSearch }: PlaceCardProps) {
 			className="animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-500"
 			style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
 		>
-			<Link
-				href={
-					listSearch
-						? `/places/${place.id}?${listSearch}`
-						: `/places/${place.id}`
-				}
-				className="group border-border/70 bg-card ring-black/3 dark:ring-white/5 relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm ring-1 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
-			>
-				<span
-					aria-hidden="true"
+			{/* The heart sits next to the link, not inside it: a button within
+			    an anchor is invalid, and tapping it would open the place.
+			    The wrapper takes the hover so both lift together. */}
+			<div className="group relative h-full transition-transform duration-200 hover:-translate-y-1">
+				<Link
+					href={
+						listSearch
+							? `/places/${place.id}?${listSearch}`
+							: `/places/${place.id}`
+					}
 					className={cn(
-						'absolute inset-y-0 left-0 w-1 opacity-80 transition-opacity group-hover:opacity-100',
-						STATUS_ACCENT[place.wouldReturn]
+						'border-border/70 bg-card ring-black/3 dark:ring-white/5 relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm ring-1 transition-all duration-200 group-hover:border-primary/40 group-hover:shadow-lg',
+						// Dashed reads as "not filled in yet", so a place still
+						// to visit stands apart from the ones with a verdict.
+						place.wouldReturn === 'pending' &&
+							'border-status-pending/50 group-hover:border-status-pending border-dashed'
 					)}
-				/>
-				{/* `wrap-anywhere`, not `wrap-break-word`: the single mobile
-				    column is sized by its content. See place-link.tsx. */}
-				<h2 className="pr-1 leading-snug font-semibold tracking-tight text-balance wrap-anywhere">
-					{place.name}
-				</h2>
+				>
+					<span
+						aria-hidden="true"
+						className={cn(
+							'absolute inset-y-0 left-0 w-1 opacity-80 transition-opacity group-hover:opacity-100',
+							STATUS_ACCENT[place.wouldReturn]
+						)}
+					/>
+					{/* `wrap-anywhere`, not `wrap-break-word`: the single mobile
+					    column is sized by its content. See place-link.tsx. */}
+					<h2 className="pr-8 leading-snug font-semibold tracking-tight text-balance wrap-anywhere">
+						{place.name}
+					</h2>
 
-				{description && (
-					<p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
-						{description}
-					</p>
-				)}
-				<div className="mt-auto flex flex-wrap items-center gap-1.5">
-					<WouldReturnBadge value={place.wouldReturn} />
-					<PlaceCategoryBadge value={place.category} />
-				</div>
-			</Link>
+					{description && (
+						<p className="text-muted-foreground line-clamp-2 text-sm wrap-anywhere">
+							{description}
+						</p>
+					)}
+					<div className="mt-auto flex flex-wrap items-center gap-1.5">
+						<WouldReturnBadge value={place.wouldReturn} />
+						<PlaceCategoryBadge value={place.category} />
+					</div>
+				</Link>
+				<FavoriteButton
+					placeId={place.id}
+					placeName={place.name}
+					favorite={place.favorite}
+					onRemoved={onFavoriteRemoved}
+					className="absolute top-3.5 right-3"
+				/>
+			</div>
 		</li>
 	);
 }

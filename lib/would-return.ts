@@ -6,7 +6,8 @@ import type { WouldReturn } from '@/types/place';
 export const WOULD_RETURN_VALUES = [
 	'yes',
 	'no',
-	'maybe'
+	'maybe',
+	'pending'
 ] as const satisfies readonly WouldReturn[];
 
 // Kept out of lib/places.ts so client components can use this map without
@@ -14,5 +15,6 @@ export const WOULD_RETURN_VALUES = [
 export const wouldReturnLabel: Record<WouldReturn, string> = {
 	yes: 'Sí volvería',
 	no: 'No volvería',
-	maybe: 'Tal vez'
+	maybe: 'Tal vez',
+	pending: 'Pendiente'
 };

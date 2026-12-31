@@ -14,6 +14,7 @@ import {
 	deletePlace as deletePlaceRow,
 	getPlaceById,
 	insertPlace,
+	setPlaceFavorite,
 	setPlaceShareDescription,
 	setPlaceShareToken,
 	updatePlace as updatePlaceRow
@@ -139,6 +140,30 @@ export async function updatePlace(
 		await replacePlaceImages(id, imagePaths);
 	} catch (err) {
 		console.error('[places] updatePlace failed:', err);
+		return { ok: false };
+	}
+
+	revalidatePath('/');
+	revalidatePath(`/places/${id}`);
+	return { ok: true };
+}
+
+// `favorite` is coerced for the same reason as `shared` in
+// setShareDescription: the argument comes from the network.
+export async function setFavorite(
+	id: string,
+	favorite: boolean
+): Promise<{ ok: boolean }> {
+	const user = await getUser();
+	if (!user) {
+		console.error('[places] setFavorite: not signed in');
+		return { ok: false };
+	}
+
+	try {
+		await setPlaceFavorite(id, favorite === true);
+	} catch (err) {
+		console.error('[places] setFavorite failed:', err);
 		return { ok: false };
 	}
 

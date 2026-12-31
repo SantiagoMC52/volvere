@@ -13,8 +13,22 @@ import {
 
 // For actions that finish on the same page: same copy, shown directly
 // instead of travelling through a redirect.
-export function showFlash(key: FlashKey) {
-	toast.add(FLASH_MESSAGES[key]);
+//
+// `action` adds a button to the toast, which closes once it is pressed.
+export function showFlash(
+	key: FlashKey,
+	action?: { label: string; onClick: () => void }
+) {
+	const id = toast.add({
+		...FLASH_MESSAGES[key],
+		actionProps: action && {
+			children: action.label,
+			onClick: () => {
+				toast.close(id);
+				action.onClick();
+			}
+		}
+	});
 }
 
 interface FlashToastProps {

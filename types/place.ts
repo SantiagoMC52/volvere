@@ -1,4 +1,6 @@
-export type WouldReturn = 'yes' | 'no' | 'maybe';
+// Mirrors public.would_return. 'pending' is a place not visited yet, so it has
+// no verdict: the two are mutually exclusive, hence one field and not two.
+export type WouldReturn = 'yes' | 'no' | 'maybe' | 'pending';
 
 // Mirrors public.place_category. The list lives in lib/place-category.ts.
 export type PlaceCategory =
@@ -24,6 +26,8 @@ export interface Place {
 	wouldReturn: WouldReturn;
 	category: PlaceCategory;
 	createdAt: string;
+	// On top of the status, not instead of it: any place can be a favourite.
+	favorite: boolean;
 	// Present only while the place has a public link. It is the credential for
 	// that link, so it never leaves the owner's own pages.
 	shareToken?: string;

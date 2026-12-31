@@ -1,16 +1,18 @@
 # Volveré 🍽️
 
-Web personal para guardar restaurantes y sitios que quiero recordar — para saber si volver o no. Resuelve el problema de siempre: "quiero volver a ese sitio pero no me acuerdo del nombre, ni de qué pedí, ni de si de verdad estaba bueno".
+Web personal para guardar restaurantes y sitios que quiero recordar — para saber si volver o no, y para no olvidar los que quedan por probar. Resuelve el problema de siempre: "quiero volver a ese sitio pero no me acuerdo del nombre, ni de qué pedí, ni de si de verdad estaba bueno".
 
 Cada usuario entra con su cuenta de Google y ve únicamente sus sitios.
 
 ## Qué hace
 
-**Listado.** Tarjetas con el nombre, las primeras líneas de las notas, el estado y la categoría. Buscador insensible a mayúsculas y acentos (`cordoba` encuentra `Córdoba`), filtros por estado y por categoría —comida, alojamiento, parking, ocio, compras u otros— y tres órdenes: más recientes, más antiguos o primero los que sí. El estado de la vista viaja en la URL, así que se puede compartir o guardar en favoritos.
+**Listado.** Tarjetas con el nombre, las primeras líneas de las notas, el estado y la categoría. Buscador insensible a mayúsculas y acentos (`cordoba` encuentra `Córdoba`), filtros por estado y por categoría —comida, alojamiento, parking, ocio, compras u otros— y tres órdenes: más recientes, más antiguos o primero los que sí. Los sitios pendientes, los que aún no se han visitado, llevan borde discontinuo y su propio color para distinguirlos del resto. El estado de la vista viaja en la URL, así que se puede compartir o guardar como marcador.
+
+**Favoritos.** Un corazón en cada tarjeta y en el detalle marca los sitios que más gustan, con un toque y sin abrir el formulario. El botón «Favoritos» del listado deja solo esos y se combina con los demás filtros. Es independiente del estado: también se puede marcar un sitio pendiente.
 
 **Detalle.** Notas, ubicación, teléfono, web y galería de fotos. La ubicación admite una dirección escrita a mano o un enlace pegado de Google Maps, y en los dos casos acaba llevando a un mapa. Caben dos teléfonos —fijo y móvil—, cada uno como enlace `tel:` para llamar desde el móvil. Bajo el título, la fecha en que se guardó el sitio.
 
-**Compartir.** Un sitio se puede pasar a alguien sin cuenta: el botón genera un enlace de solo lectura que enseña nombre, categoría, ubicación, teléfonos, web y fotos. Las notas no viajan salvo que se active un interruptor en el propio diálogo, sitio por sitio; el veredicto y la fecha no viajan nunca — son para uno mismo. El enlace se revoca cuando se quiera, y a partir de ahí deja de funcionar para todas las copias que se hayan repartido.
+**Compartir.** Un sitio se puede pasar a alguien sin cuenta: el botón genera un enlace de solo lectura que enseña nombre, categoría, ubicación, teléfonos, web y fotos. Las notas no viajan salvo que se active un interruptor en el propio diálogo, sitio por sitio; el veredicto, el favorito y la fecha no viajan nunca — son para uno mismo. El enlace se revoca cuando se quiera, y a partir de ahí deja de funcionar para todas las copias que se hayan repartido.
 
 **Alta, edición y borrado** en un diálogo, sin cambiar de página. El botón de guardar está inactivo mientras no haya un cambio real, así que abrir un sitio para mirarlo y cerrarlo no reescribe la fila.
 
@@ -54,8 +56,9 @@ El middleware (`proxy.ts` en Next 16) refresca el token y redirige rutas privada
 | `phone`             | text        | Opcional, 6–15 dígitos sin prefijo ni separadores                   |
 | `phone_secondary`   | text        | Opcional, mismo formato que `phone`. Independiente de él            |
 | `url`               | text        | Opcional, ≤ 500                                                     |
-| `would_return`      | enum        | `yes` / `no` / `maybe`                                              |
+| `would_return`      | enum        | `yes` / `no` / `maybe` / `pending` (aún sin visitar)                |
 | `category`          | enum        | `food` / `lodging` / `parking` / `leisure` / `shopping` / `other`   |
+| `is_favorite`       | boolean     | Marcado como favorito. Independiente de `would_return`              |
 | `created_at`        | timestamptz |                                                                     |
 | `share_token`       | uuid        | Enlace público. Null si no está compartido. Índice único parcial    |
 | `share_description` | boolean     | Si el enlace público incluye las notas. Se apaga al revocar         |

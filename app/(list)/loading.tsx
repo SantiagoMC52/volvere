@@ -23,6 +23,7 @@ export default function LoadingPlaces() {
 					<div className="flex flex-wrap items-center gap-2">
 						<Skeleton className="h-9 w-28 sm:h-8" />
 						<Skeleton className="h-9 w-36 sm:h-8" />
+						<Skeleton className="h-9 w-24 sm:h-8" />
 					</div>
 				</div>
 

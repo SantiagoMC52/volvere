@@ -16,13 +16,14 @@ interface PlaceRow {
 	would_return: WouldReturn;
 	category: PlaceCategory;
 	created_at: string;
+	is_favorite: boolean;
 	// Absent from the listing query — see below.
 	share_token?: string | null;
 	share_description?: boolean;
 }
 
 const LIST_COLUMNS =
-	'id, name, description, location, phone, phone_secondary, url, would_return, category, created_at';
+	'id, name, description, location, phone, phone_secondary, url, would_return, category, created_at, is_favorite';
 
 // The token is the credential for a place's public link, and the listing hands
 // its rows to a client component: selecting it there would ship every token
@@ -42,6 +43,7 @@ function toPlace(row: PlaceRow): Place {
 		wouldReturn: row.would_return,
 		category: row.category,
 		createdAt: row.created_at,
+		favorite: row.is_favorite,
 		shareToken: row.share_token ?? undefined,
 		shareDescription: row.share_description
 	};
@@ -143,6 +145,25 @@ export async function updatePlace(
 	if (error) {
 		throw new Error(
 			`No se ha podido actualizar el sitio: ${error.message}`
+		);
+	}
+}
+
+// Its own write, not a field of `PlaceInput`: the heart is toggled from the
+// card, and saving the form shouldn't be able to overwrite it.
+export async function setPlaceFavorite(
+	id: string,
+	favorite: boolean
+): Promise<void> {
+	const supabase = await createClient();
+	const { error } = await supabase
+		.from('places')
+		.update({ is_favorite: favorite })
+		.eq('id', id);
+
+	if (error) {
+		throw new Error(
+			`No se ha podido cambiar el favorito: ${error.message}`
 		);
 	}
 }
