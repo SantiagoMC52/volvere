@@ -45,7 +45,8 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 	{ value: 'all', label: 'Todos' },
 	{ value: 'yes', label: wouldReturnLabel.yes },
 	{ value: 'maybe', label: wouldReturnLabel.maybe },
-	{ value: 'no', label: wouldReturnLabel.no }
+	{ value: 'no', label: wouldReturnLabel.no },
+	{ value: 'pending', label: wouldReturnLabel.pending }
 ];
 
 const CATEGORY_FILTERS: { value: CategoryFilter; label: string }[] = [
@@ -62,7 +63,12 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 	{ value: 'status', label: 'Primero los que sí' }
 ];
 
-const STATUS_RANK: Record<WouldReturn, number> = { yes: 0, maybe: 1, no: 2 };
+const STATUS_RANK: Record<WouldReturn, number> = {
+	yes: 0,
+	maybe: 1,
+	no: 2,
+	pending: 3
+};
 
 // A query string is user-editable, so anything read from it has to be checked
 // against the options that actually exist before it reaches state.

@@ -5,13 +5,14 @@ import { WouldReturnBadge } from '@/components/places/would-return-badge';
 import { cn } from '@/lib/utils';
 import type { Place, WouldReturn } from '@/types/place';
 
-// Same three hues as WouldReturnBadge (see the palette note in
+// Same hues as WouldReturnBadge (see the palette note in
 // app/globals.css), used here as a solid strip instead of a text/tint pair —
 // the card gives its status colour away before you even read the badge.
 const STATUS_ACCENT: Record<WouldReturn, string> = {
 	yes: 'bg-status-yes',
 	no: 'bg-status-no',
-	maybe: 'bg-status-maybe'
+	maybe: 'bg-status-maybe',
+	pending: 'bg-status-pending'
 };
 
 interface PlaceCardProps {
@@ -38,7 +39,13 @@ export function PlaceCard({ place, index, listSearch }: PlaceCardProps) {
 						? `/places/${place.id}?${listSearch}`
 						: `/places/${place.id}`
 				}
-				className="group border-border/70 bg-card ring-black/3 dark:ring-white/5 relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm ring-1 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
+				className={cn(
+					'group border-border/70 bg-card ring-black/3 dark:ring-white/5 relative flex h-full flex-col gap-3 overflow-hidden rounded-2xl border p-5 shadow-sm ring-1 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg',
+					// Dashed reads as "not filled in yet", so a place still
+					// to visit stands apart from the ones with a verdict.
+					place.wouldReturn === 'pending' &&
+						'border-status-pending/50 hover:border-status-pending border-dashed'
+				)}
 			>
 				<span
 					aria-hidden="true"

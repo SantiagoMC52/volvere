@@ -593,7 +593,7 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 						</div>
 
 						<div className="flex flex-col gap-1.5">
-							<Label htmlFor="wouldReturn">¿Volverías?</Label>
+							<Label htmlFor="wouldReturn">Estado</Label>
 							<Select
 								name="wouldReturn"
 								required

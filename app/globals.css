@@ -40,6 +40,7 @@
 	--color-status-yes: var(--status-yes);
 	--color-status-no: var(--status-no);
 	--color-status-maybe: var(--status-maybe);
+	--color-status-pending: var(--status-pending);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-accent: var(--accent);
 	--color-muted-foreground: var(--muted-foreground);
@@ -75,7 +76,8 @@
 
 	Every pair below clears WCAG AA (4.5:1) for small text, in both themes.
 
-	--status-* are the three "would return" colours. They are tuned to be legible
+	--status-* are the three "would return" colours, plus a violet for places
+	still pending a visit: clear of the verdict hues and of the primary. They are tuned to be legible
 	as *text* on the page background, which is why the light-mode amber is a deep
 	ochre rather than a bright yellow: real amber on white is about 2:1, unusable
 	as ink. The badge paints a 10% tint of the same colour behind it.
@@ -102,6 +104,7 @@
 	--status-yes: oklch(0.52 0.13 150);
 	--status-no: oklch(0.55 0.2 25);
 	--status-maybe: oklch(0.52 0.12 75);
+	--status-pending: oklch(0.5 0.09 305);
 	--destructive: oklch(0.55 0.2 25);
 	--border: oklch(0.91 0.008 265);
 	--input: oklch(0.91 0.008 265);
@@ -158,6 +161,7 @@
 		--status-yes: oklch(0.75 0.14 150);
 		--status-no: oklch(0.7 0.17 25);
 		--status-maybe: oklch(0.8 0.13 80);
+		--status-pending: oklch(0.77 0.07 305);
 		--destructive: oklch(0.7 0.17 25);
 		--border: oklch(1 0 0 / 12%);
 		--input: oklch(1 0 0 / 15%);

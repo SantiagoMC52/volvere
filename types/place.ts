@@ -1,4 +1,6 @@
-export type WouldReturn = 'yes' | 'no' | 'maybe';
+// Mirrors public.would_return. 'pending' is a place not visited yet, so it has
+// no verdict: the two are mutually exclusive, hence one field and not two.
+export type WouldReturn = 'yes' | 'no' | 'maybe' | 'pending';
 
 // Mirrors public.place_category. The list lives in lib/place-category.ts.
 export type PlaceCategory =
