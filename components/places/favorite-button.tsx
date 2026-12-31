@@ -12,6 +12,9 @@ interface FavoriteButtonProps {
 	placeId: string;
 	placeName: string;
 	favorite: boolean;
+	// Called once a removal is saved. It may run after this button is gone:
+	// under the favourites filter, that same save takes the card away.
+	onRemoved?: () => void;
 	className?: string;
 }
 
@@ -19,6 +22,7 @@ export function FavoriteButton({
 	placeId,
 	placeName,
 	favorite,
+	onRemoved,
 	className
 }: FavoriteButtonProps) {
 	// The heart flips on tap, before the save. The action revalidates the page,
@@ -36,6 +40,8 @@ export function FavoriteButton({
 				const result = await setFavorite(placeId, next);
 				if (!result.ok) {
 					showFlash('favorite-error');
+				} else if (!next) {
+					onRemoved?.();
 				}
 			} catch (err) {
 				// The request itself failed, e.g. no signal.

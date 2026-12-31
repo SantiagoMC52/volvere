@@ -22,9 +22,15 @@ interface PlaceCardProps {
 	// stagger below — not a stable identity, so don't use it as a key.
 	index: number;
 	listSearch: string;
+	onFavoriteRemoved?: () => void;
 }
 
-export function PlaceCard({ place, index, listSearch }: PlaceCardProps) {
+export function PlaceCard({
+	place,
+	index,
+	listSearch,
+	onFavoriteRemoved
+}: PlaceCardProps) {
 	const description = place.description.trim();
 
 	return (
@@ -79,6 +85,7 @@ export function PlaceCard({ place, index, listSearch }: PlaceCardProps) {
 					placeId={place.id}
 					placeName={place.name}
 					favorite={place.favorite}
+					onRemoved={onFavoriteRemoved}
 					className="absolute top-3.5 right-3"
 				/>
 			</div>

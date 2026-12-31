@@ -11,6 +11,8 @@ import {
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { setFavorite } from '@/app/places/actions';
+import { showFlash } from '@/components/flash-toast';
 import { PlaceCard } from '@/components/places/place-card';
 import { PlaceFormDialog } from '@/components/places/place-form-dialog';
 import { PlacesEmptyState } from '@/components/places/places-empty-state';
@@ -107,6 +109,27 @@ function countLabel(filtered: number, total: number): string {
 	}
 
 	return `${filtered} de ${total} ${total === 1 ? 'sitio' : 'sitios'}`;
+}
+
+async function restoreFavorite(id: string) {
+	try {
+		const result = await setFavorite(id, true);
+		if (!result.ok) {
+			showFlash('favorite-error');
+		}
+	} catch (err) {
+		console.error('[favorite] no se ha podido deshacer:', err);
+		showFlash('favorite-error');
+	}
+}
+
+// Lives with the list and not with the heart, because by the time it is
+// pressed the card and its heart are no longer on screen.
+function offerFavoriteUndo(id: string) {
+	showFlash('favorite-removed', {
+		label: 'Deshacer',
+		onClick: () => void restoreFavorite(id)
+	});
 }
 
 interface PlacesListProps {
@@ -464,6 +487,14 @@ export function PlacesList({ places }: PlacesListProps) {
 							place={place}
 							index={index}
 							listSearch={linkSearch}
+							// Only while the filter hides what was just
+							// unmarked. Otherwise the heart is still there,
+							// and undoing is tapping it again.
+							onFavoriteRemoved={
+								favoritesOnly
+									? () => offerFavoriteUndo(place.id)
+									: undefined
+							}
 						/>
 					))}
 				</ul>

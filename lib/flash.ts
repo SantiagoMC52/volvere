@@ -44,6 +44,10 @@ export const FLASH_MESSAGES = {
 		type: 'error',
 		description: 'Error al eliminar el sitio.'
 	},
+	'favorite-removed': {
+		type: 'info',
+		description: 'Quitado de favoritos.'
+	},
 	'favorite-error': {
 		type: 'error',
 		description: 'No se ha podido cambiar el favorito.'
