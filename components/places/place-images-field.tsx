@@ -16,9 +16,11 @@ import type { PlaceImage } from '@/types/place';
 
 // A photo the form is holding on to: already in Storage (edit mode), or just
 // picked, already compressed and still to be uploaded. `url` is a signed URL
-// in the first case and an object URL in the second.
-export type PickedImage = { key: string; url: string } & (
-	{ kind: 'stored'; path: string } | { kind: 'new'; blob: Blob }
+// in the first case (absent if it couldn't be signed) and an object URL in the
+// second.
+export type PickedImage = { key: string } & (
+	| { kind: 'stored'; path: string; url?: string }
+	| { kind: 'new'; blob: Blob; url: string }
 );
 
 export function toPickedImages(images: PlaceImage[]): PickedImage[] {
