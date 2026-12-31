@@ -1,11 +1,13 @@
 'use client';
 
+import { ImageOffIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 
 import { cn } from '@/lib/utils';
 
 interface PlacePhotoProps {
-	src: string;
+	// Without one the frame says the photo can't be shown right now.
+	src?: string;
 	alt: string;
 	// Goes on the frame: shape and the placeholder behind the photo.
 	className?: string;
@@ -37,6 +39,20 @@ export function PlacePhoto({
 			setLoaded(true);
 		}
 	}, []);
+
+	if (!src) {
+		return (
+			<div
+				className={cn(
+					'bg-muted text-muted-foreground flex flex-col items-center justify-center gap-1 p-2 text-center text-xs',
+					className
+				)}
+			>
+				<ImageOffIcon className="size-5" aria-hidden="true" />
+				No disponible
+			</div>
+		);
+	}
 
 	return (
 		<div className={cn('bg-muted overflow-hidden', className)}>
