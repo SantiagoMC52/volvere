@@ -61,12 +61,14 @@ export async function getPlaceImages(placeId: string): Promise<PlaceImage[]> {
 		rows.map(row => row.storage_path)
 	);
 
-	return rows.flatMap(row => {
-		const url = urls.get(row.storage_path);
-		// No signature means the object is gone from the bucket; skip it
-		// instead of rendering an image that will 404.
-		return url ? [{ id: row.id, path: row.storage_path, url }] : [];
-	});
+	// A photo without a signature stays in the list. It may only be Storage
+	// having a bad moment, and the edit form sends back whatever it was given:
+	// skipping one here made the next save delete it for good.
+	return rows.map(row => ({
+		id: row.id,
+		path: row.storage_path,
+		url: urls.get(row.storage_path)
+	}));
 }
 
 // Rewrites the whole image set of a place, in the given order, and drops the
@@ -156,7 +158,7 @@ export async function removePlaceImageObjects(placeId: string): Promise<void> {
 
 // Non-fatal on purpose: the database already says what the user asked for, and
 // failing the whole action over leftover bytes would be worse than logging it.
-async function removeImageObjects(paths: string[]): Promise<void> {
+export async function removeImageObjects(paths: string[]): Promise<void> {
 	if (paths.length === 0) {
 		return;
 	}

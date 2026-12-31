@@ -49,9 +49,14 @@ export function PlaceGallery({ images, placeName }: PlaceGalleryProps) {
 						<CarouselItem key={image.id}>
 							<button
 								type="button"
+								disabled={!image.url}
 								onClick={() => setZoomed(index)}
-								aria-label={`Ampliar foto ${index + 1} de ${placeName}`}
-								className="block w-full cursor-zoom-in"
+								aria-label={
+									image.url
+										? `Ampliar foto ${index + 1} de ${placeName}`
+										: `Foto ${index + 1} de ${placeName}, no disponible`
+								}
+								className="block w-full enabled:cursor-zoom-in"
 							>
 								{/* contain, not cover: a crop cuts the text off
 									posters and menus. */}
@@ -74,6 +79,13 @@ export function PlaceGallery({ images, placeName }: PlaceGalleryProps) {
 					</>
 				)}
 			</Carousel>
+
+			{images.some(image => !image.url) && (
+				<p className="text-muted-foreground text-xs">
+					Hay fotos que no se pueden mostrar ahora mismo. Recarga la
+					página para volver a intentarlo.
+				</p>
+			)}
 
 			<Dialog
 				open={zoomed !== null}
@@ -111,7 +123,11 @@ export function PlaceGallery({ images, placeName }: PlaceGalleryProps) {
 									<PlacePhoto
 										src={image.url}
 										alt={`Foto ${index + 1} de ${placeName}`}
-										className="rounded-lg bg-transparent"
+										className={
+											image.url
+												? 'rounded-lg bg-transparent'
+												: 'aspect-square rounded-lg'
+										}
 										imageClassName="max-h-[85vh] w-full object-contain"
 									/>
 								</CarouselItem>

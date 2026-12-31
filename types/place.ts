@@ -12,7 +12,9 @@ export interface PlaceImage {
 	// the URL is a short-lived signature and can't identify the object once it
 	// expires.
 	path: string;
-	url: string;
+	// Absent when Storage couldn't sign it. The photo still exists as far as
+	// anyone knows, so it is shown as unavailable and never treated as gone.
+	url?: string;
 }
 
 export interface Place {

@@ -1,6 +1,7 @@
 'use client';
 
-import { LogOutIcon } from 'lucide-react';
+import { InfoIcon, LogOutIcon } from 'lucide-react';
+import Link from 'next/link';
 
 import { signOut } from '@/app/login/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -47,6 +48,11 @@ export function UserMenu({ email, name, avatarUrl }: UserMenuProps) {
 				</div>
 
 				<DropdownMenuSeparator />
+
+				<DropdownMenuItem render={<Link href="/about" />}>
+					<InfoIcon />
+					Qué es Volveré
+				</DropdownMenuItem>
 
 				{/* The menu must stay open until signOut redirects: closing it
 				    unmounts the button mid-click and the form never submits. */}

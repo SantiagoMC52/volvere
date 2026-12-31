@@ -2,9 +2,9 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 
 // A client holding the project's secret key, which bypasses RLS entirely.
 //
-// It exists for exactly one job: signing the photos of a share link. A visitor
-// is anonymous and the bucket grants `anon` nothing, so nobody else can sign
-// them — and the alternative, a storage policy opening those objects to `anon`,
+// It exists for the photos of a share link, and nothing else: signing them for
+// a visitor, and copying them for a user who saves the place. A visitor is
+// anonymous and the bucket grants `anon` nothing, so nobody else can sign them — and the alternative, a storage policy opening those objects to `anon`,
 // also opens the bucket to being listed. See the note at the end of
 // 20260826161515_add_place_share_token.sql.
 //
@@ -15,7 +15,7 @@ export function createAdminClient() {
 
 	if (!key) {
 		throw new Error(
-			'Missing SUPABASE_SECRET_KEY: it signs the photos of a share link.'
+			'Missing SUPABASE_SECRET_KEY: it reads the photos of a share link.'
 		);
 	}
 

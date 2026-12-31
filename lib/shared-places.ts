@@ -1,5 +1,6 @@
 import { cache } from 'react';
 
+import { IMAGE_BUCKET } from '@/lib/images';
 import { signImagePaths } from '@/lib/place-images';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
@@ -65,9 +66,14 @@ export const getSharedPlace = cache(
 	}
 );
 
-export async function getSharedPlaceImages(
-	token: string
-): Promise<PlaceImage[]> {
+interface SharedImageRow {
+	id: string;
+	storage_path: string;
+}
+
+// Empty unless the token matches, which is what makes it safe for the two
+// callers below to act on these paths with the secret key.
+async function getSharedImageRows(token: string): Promise<SharedImageRow[]> {
 	const supabase = await createClient();
 	const { data, error } = await supabase.rpc('get_shared_place_images', {
 		token
@@ -80,11 +86,18 @@ export async function getSharedPlaceImages(
 		throw new Error(`No se han podido cargar las fotos: ${error.message}`);
 	}
 
+	return (data ?? []) as SharedImageRow[];
+}
+
+export async function getSharedPlaceImages(
+	token: string
+): Promise<PlaceImage[]> {
+	const rows = await getSharedImageRows(token);
+
 	// Signed with the secret key rather than the visitor's own client: the
 	// bucket grants `anon` nothing, and opening it to `anon` would also open it
 	// to being listed. Safe here because `rows` came back empty unless the
 	// token matched — the check has already happened.
-	const rows = (data ?? []) as { id: string; storage_path: string }[];
 	const urls = await signImagePaths(
 		createAdminClient(),
 		rows.map(row => row.storage_path)
@@ -94,4 +107,42 @@ export async function getSharedPlaceImages(
 		const url = urls.get(row.storage_path);
 		return url ? [{ id: row.id, path: row.storage_path, url }] : [];
 	});
+}
+
+// Copies the photos of a shared place under the caller's own folder, so the
+// saved place keeps them even if the original is edited, revoked or deleted.
+//
+// Needs the secret key because no session can read one user's folder and write
+// to another's. `userId` must come from the authenticated session: it decides
+// whose folder gets written to.
+//
+// A photo that fails to copy is left out instead of failing the whole save:
+// the place is worth having without it, and `missing` lets the caller say so.
+export async function copySharedPlaceImages(
+	token: string,
+	userId: string,
+	placeId: string
+): Promise<{ paths: string[]; missing: boolean }> {
+	const rows = await getSharedImageRows(token);
+	if (rows.length === 0) {
+		return { paths: [], missing: false };
+	}
+
+	const bucket = createAdminClient().storage.from(IMAGE_BUCKET);
+	const copies = await Promise.all(
+		rows.map(async ({ storage_path: source }) => {
+			const extension = source.split('.').pop();
+			const target = `${userId}/${placeId}/${crypto.randomUUID()}.${extension}`;
+			const { error } = await bucket.copy(source, target);
+
+			if (error) {
+				console.error('[shared-places] photo copy failed:', error);
+				return null;
+			}
+			return target;
+		})
+	);
+	const paths = copies.filter(path => path !== null);
+
+	return { paths, missing: paths.length < rows.length };
 }

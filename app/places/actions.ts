@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { withFlash } from '@/lib/flash';
 import { MAX_IMAGES_PER_PLACE } from '@/lib/images';
 import {
+	removeImageObjects,
 	removePlaceImageObjects,
 	replacePlaceImages
 } from '@/lib/place-images';
@@ -14,11 +15,13 @@ import {
 	deletePlace as deletePlaceRow,
 	getPlaceById,
 	insertPlace,
+	isOwnSharedPlace,
 	setPlaceFavorite,
 	setPlaceShareDescription,
 	setPlaceShareToken,
 	updatePlace as updatePlaceRow
 } from '@/lib/places';
+import { copySharedPlaceImages, getSharedPlace } from '@/lib/shared-places';
 import { getUser } from '@/lib/supabase/server';
 
 const UUID_PATTERN =
@@ -252,6 +255,78 @@ export async function revokeShareLink(id: string): Promise<{ ok: boolean }> {
 	}
 
 	return { ok: true };
+}
+
+export type SaveSharedPlaceState =
+	{ ok: true; id: string; missingImages: boolean } | { ok: false };
+
+// Saves a copy of a shared place in the caller's own list. A copy and not a
+// link to the original: from here on each one edits or deletes theirs.
+//
+// Everything is read again from the token instead of taken from the page, so
+// it copies exactly what the link shows — the notes only if they are shared —
+// and nothing at all once the link is revoked. It lands as 'pending' because
+// whoever saves it hasn't been there; the owner's verdict never gets here.
+export async function saveSharedPlace(
+	token: string
+): Promise<SaveSharedPlaceState> {
+	const user = await getUser();
+	if (!user) {
+		console.error('[places] saveSharedPlace: not signed in');
+		return { ok: false };
+	}
+
+	const id = crypto.randomUUID();
+	let missingImages = false;
+
+	try {
+		const shared = await getSharedPlace(token);
+		if (!shared) {
+			console.error('[places] saveSharedPlace: link not found');
+			return { ok: false };
+		}
+
+		if (await isOwnSharedPlace(token)) {
+			console.error('[places] saveSharedPlace: already the owner');
+			return { ok: false };
+		}
+
+		await insertPlace(user.id, id, {
+			name: shared.name,
+			description: shared.description ?? null,
+			location: shared.location ?? null,
+			phone: shared.phone ?? null,
+			phoneSecondary: shared.phoneSecondary ?? null,
+			url: shared.url ?? null,
+			wouldReturn: 'pending',
+			category: shared.category
+		});
+	} catch (err) {
+		console.error('[places] saveSharedPlace failed:', err);
+		return { ok: false };
+	}
+
+	// Past this point the place is saved, and losing the photos doesn't undo
+	// it: unlike createPlace, there is no form left open to retry from.
+	let copied: string[] = [];
+	try {
+		const { paths, missing } = await copySharedPlaceImages(
+			token,
+			user.id,
+			id
+		);
+		copied = paths;
+		missingImages = missing;
+		await replacePlaceImages(id, paths);
+	} catch (err) {
+		console.error('[places] saveSharedPlace images failed:', err);
+		// Copied but never recorded: nothing else would ever clean them up.
+		await removeImageObjects(copied);
+		missingImages = true;
+	}
+
+	revalidatePath('/');
+	return { ok: true, id, missingImages };
 }
 
 export async function deletePlace(
