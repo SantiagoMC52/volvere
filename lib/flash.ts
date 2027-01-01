@@ -24,6 +24,10 @@ export const FLASH_MESSAGES = {
 		type: 'success',
 		description: 'Sitio añadido.'
 	},
+	'place-created-hidden': {
+		type: 'success',
+		description: 'Sitio añadido. No se ve con el filtro de lugar.'
+	},
 	'place-create-error': {
 		type: 'error',
 		description: 'Error al crear el sitio.'
@@ -43,6 +47,14 @@ export const FLASH_MESSAGES = {
 	'place-delete-error': {
 		type: 'error',
 		description: 'Error al eliminar el sitio.'
+	},
+	'verdict-saved': {
+		type: 'success',
+		description: 'Ya no está pendiente.'
+	},
+	'verdict-error': {
+		type: 'error',
+		description: 'No se ha podido cambiar el estado.'
 	},
 	'favorite-removed': {
 		type: 'info',

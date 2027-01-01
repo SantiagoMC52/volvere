@@ -13,12 +13,15 @@ import { PlaceCategoryBadge } from '@/components/places/place-category-badge';
 import { PlaceField } from '@/components/places/place-field';
 import { PlaceGallery } from '@/components/places/place-gallery';
 import { PlaceLink } from '@/components/places/place-link';
-import { SaveSharedPlaceButton } from '@/components/places/save-shared-place-button';
+import { SaveSharedPlace } from '@/components/places/save-shared-place';
 import { toLocationLink } from '@/lib/location';
 import { toPhoneList } from '@/lib/phone';
-import { isOwnSharedPlace } from '@/lib/places';
+import { formatArea } from '@/lib/place-area';
+import { findDuplicates } from '@/lib/place-duplicates';
+import { getPlaces, isOwnSharedPlace } from '@/lib/places';
 import { getSharedPlace, getSharedPlaceImages } from '@/lib/shared-places';
 import { getClaims } from '@/lib/supabase/server';
+import type { Place, SharedPlace } from '@/types/place';
 
 // The one page anyone can open. What it may show is decided in SQL by
 // public.get_shared_place, not here: the verdict and the date never reach this
@@ -35,6 +38,17 @@ export async function generateMetadata({ params }: PageProps<'/s/[token]'>) {
 		// would keep serving it long after the token is revoked.
 		robots: { index: false, follow: false }
 	};
+}
+
+// The visitor's own places, never the sharer's: RLS decides what getPlaces sees.
+async function findSavedAlready(shared: SharedPlace): Promise<Place[]> {
+	try {
+		return findDuplicates(shared, await getPlaces());
+	} catch (err) {
+		// Only a hint: the shared place is still worth showing without it.
+		console.error('[shared-place] duplicate check failed:', err);
+		return [];
+	}
 }
 
 export default async function SharedPlacePage({
@@ -56,7 +70,10 @@ export default async function SharedPlacePage({
 		getSharedPlaceImages(token),
 		signedIn && isOwnSharedPlace(token)
 	]);
+	const canSave = signedIn && !isOwner;
+	const duplicates = canSave ? await findSavedAlready(place) : [];
 	const locationLink = place.location && toLocationLink(place.location);
+	const area = formatArea(place);
 	const phones = toPhoneList(place);
 
 	// Same rule as the owner's page for the text; the field itself only
@@ -87,9 +104,13 @@ export default async function SharedPlacePage({
 					/>
 				)}
 				{/* The owner opening their own link already has the place. */}
-				{signedIn && !isOwner && (
-					<div className="pt-2">
-						<SaveSharedPlaceButton token={token} />
+				{canSave && (
+					<div className="w-full pt-2">
+						<SaveSharedPlace
+							token={token}
+							country={place.country}
+							duplicates={duplicates}
+						/>
 					</div>
 				)}
 			</div>
@@ -112,10 +133,17 @@ export default async function SharedPlacePage({
 					icon={MapPinIcon}
 					empty="Sin ubicación."
 				>
-					{locationLink && (
-						<PlaceLink href={locationLink.href} external>
-							{locationLink.label}
-						</PlaceLink>
+					{(area || locationLink) && (
+						<div className="flex flex-col gap-1">
+							{area && (
+								<p className="text-sm wrap-anywhere">{area}</p>
+							)}
+							{locationLink && (
+								<PlaceLink href={locationLink.href} external>
+									{locationLink.label}
+								</PlaceLink>
+							)}
+						</div>
 					)}
 				</PlaceField>
 

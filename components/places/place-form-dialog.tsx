@@ -20,6 +20,8 @@ import {
 	type PlaceFormState
 } from '@/app/places/actions';
 import { showFlash } from '@/components/flash-toast';
+import { DuplicateWarning } from '@/components/places/duplicate-warning';
+import { PlaceAreaFields } from '@/components/places/place-area-fields';
 import {
 	PlaceImagesField,
 	toPickedImages,
@@ -46,6 +48,9 @@ import {
 	SelectValue
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { HOME_COUNTRY, type CountryCode } from '@/lib/country';
+import type { Area, KnownCity } from '@/lib/place-area';
+import { findDuplicates } from '@/lib/place-duplicates';
 import {
 	DESCRIPTION_MAX,
 	LOCATION_MAX,
@@ -168,12 +173,35 @@ interface PlaceFormDialogProps {
 	place?: Place;
 	// Photos already stored for `place`. Only meaningful when editing.
 	images?: PlaceImage[];
+	// Cities already in use, offered as suggestions.
+	knownCities?: KnownCity[];
+	// What a new place is checked against, to warn that it may be saved already.
+	existingPlaces?: Place[];
+	// Takes over announcing a new place, for a caller that may not be showing
+	// it. Without it the dialog shows its own toast.
+	onCreated?: (area: Area) => void;
 }
 
-export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
+export function PlaceFormDialog({
+	place,
+	images = [],
+	knownCities = [],
+	existingPlaces = [],
+	onCreated
+}: PlaceFormDialogProps) {
 	const [open, setOpen] = useState(false);
 	// Keys written by the submit in flight, to clean up if the action fails.
 	const uploadedRef = useRef<string[]>([]);
+
+	// Controlled because a known city brings its country along. Their inputs
+	// carry no `name`, so they are compared on their own and added on submit.
+	//
+	// Only a new place starts in the home country. An older one without any
+	// shows it empty, since guessing would save something nobody said.
+	const initialCity = place?.city ?? '';
+	const initialCountry = place ? (place.country ?? null) : HOME_COUNTRY;
+	const [city, setCity] = useState(initialCity);
+	const [country, setCountry] = useState<CountryCode | null>(initialCountry);
 
 	// Toasts as soon as the save answers, not in an effect on `state`: adding
 	// the very first place swaps the empty state for the list, which unmounts
@@ -184,7 +212,13 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 			: await createPlace(prevState, formData);
 
 		if (result?.ok) {
-			showFlash(place ? 'place-updated' : 'place-created');
+			if (place) {
+				showFlash('place-updated');
+			} else if (onCreated) {
+				onCreated({ city, country: country ?? undefined });
+			} else {
+				showFlash('place-created');
+			}
 		} else {
 			showFlash(place ? 'place-update-error' : 'place-create-error');
 			// The photos reached Storage but no row points at them. The picked
@@ -205,7 +239,9 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 	const [picked, setPicked] = useState<PickedImage[]>(() =>
 		toPickedImages(images)
 	);
-	const [nameLength, setNameLength] = useState(() => place?.name.length ?? 0);
+	// A copy for the counter and the duplicate check; the input itself stays
+	// uncontrolled.
+	const [typedName, setTypedName] = useState(() => place?.name ?? '');
 	const [descriptionLength, setDescriptionLength] = useState(
 		() => place?.description.length ?? 0
 	);
@@ -280,12 +316,14 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 		setLastOpen(open);
 		if (open) {
 			setPicked(toPickedImages(images));
-			setNameLength(place?.name.length ?? 0);
+			setTypedName(place?.name ?? '');
 			setDescriptionLength(place?.description.length ?? 0);
 			setFieldsDirty(false);
 			setShowSecondPhone(Boolean(place?.phoneSecondary));
 			setWouldReturn(place?.wouldReturn ?? null);
 			setCategory(place?.category ?? null);
+			setCity(initialCity);
+			setCountry(initialCountry);
 		}
 	}
 
@@ -322,6 +360,8 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 		// Read before the first await: React clears `currentTarget` once the
 		// handler returns.
 		const formData = new FormData(event.currentTarget);
+		formData.set('city', city);
+		formData.set('country', country ?? '');
 
 		// An edit reuses the place's id; a new place needs one now, because
 		// the upload path contains it. Generated here rather than in state so
@@ -375,13 +415,25 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 				image.kind === 'new' || image.path !== images[index]?.path
 		);
 
+	// Not while saving: the list refreshes with the new place in it just before
+	// the dialog closes, and the place would be a duplicate of itself.
+	const duplicates =
+		open && !place && !pending
+			? findDuplicates(
+					{ name: typedName, city, country: country ?? undefined },
+					existingPlaces
+				)
+			: [];
+
 	// Adding a place is always saveable; there is nothing to compare against.
 	const dirty =
 		!place ||
 		fieldsDirty ||
 		imagesDirty ||
 		wouldReturn !== place.wouldReturn ||
-		category !== place.category;
+		category !== place.category ||
+		city.trim() !== initialCity ||
+		country !== initialCountry;
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
@@ -454,8 +506,8 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 									aria-live="polite"
 									className="text-muted-foreground text-xs"
 								>
-									{nameLength >= NAME_COUNTER_FROM &&
-										`${nameLength}/${NAME_MAX}`}
+									{typedName.length >= NAME_COUNTER_FROM &&
+										`${typedName.length}/${NAME_MAX}`}
 								</span>
 							</div>
 							<Input
@@ -463,13 +515,12 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 								name="name"
 								maxLength={NAME_MAX}
 								onChange={event =>
-									setNameLength(
-										event.currentTarget.value.length
-									)
+									setTypedName(event.currentTarget.value)
 								}
 								defaultValue={place?.name}
 								required
 							/>
+							<DuplicateWarning duplicates={duplicates} />
 						</div>
 
 						<div className="flex flex-col gap-1.5">
@@ -516,6 +567,15 @@ export function PlaceFormDialog({ place, images = [] }: PlaceFormDialogProps) {
 								defaultValue={place?.description}
 							/>
 						</div>
+
+						<PlaceAreaFields
+							city={city}
+							onCityChange={setCity}
+							country={country}
+							onCountryChange={setCountry}
+							knownCities={knownCities}
+							savedCity={place?.city}
+						/>
 
 						<div className="flex flex-col gap-1.5">
 							<Label htmlFor="location">Ubicación</Label>

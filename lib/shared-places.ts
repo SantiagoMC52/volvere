@@ -1,5 +1,6 @@
 import { cache } from 'react';
 
+import type { CountryCode } from '@/lib/country';
 import { IMAGE_BUCKET } from '@/lib/images';
 import { signImagePaths } from '@/lib/place-images';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -21,6 +22,8 @@ interface SharedPlaceRow {
 	// Null both when there are no notes and when they are not shared; the
 	// function makes no difference between the two, on purpose.
 	description: string | null;
+	city: string | null;
+	country: CountryCode | null;
 	location: string | null;
 	phone: string | null;
 	phone_secondary: string | null;
@@ -58,6 +61,8 @@ export const getSharedPlace = cache(
 			name: row.name,
 			category: row.category,
 			description: row.description ?? undefined,
+			city: row.city ?? undefined,
+			country: row.country ?? undefined,
 			location: row.location ?? undefined,
 			phone: row.phone ?? undefined,
 			phoneSecondary: row.phone_secondary ?? undefined,

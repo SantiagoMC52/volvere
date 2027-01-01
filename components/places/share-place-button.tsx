@@ -173,8 +173,9 @@ export function SharePlaceButton({
 				<DialogHeader>
 					<DialogTitle>Compartir «{placeName}»</DialogTitle>
 					<DialogDescription>
-						Cualquiera con el enlace verá la categoría, la
-						ubicación, los teléfonos, la web y las fotos.{' '}
+						Cualquiera con el enlace verá la categoría, la ciudad,
+						el país, la ubicación, los teléfonos, la web y las
+						fotos.{' '}
 						{notesShared
 							? 'Tus notas también.'
 							: 'Tus notas no se comparten.'}

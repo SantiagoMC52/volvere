@@ -1,3 +1,5 @@
+import type { CountryCode } from '@/lib/country';
+
 // Mirrors public.would_return. 'pending' is a place not visited yet, so it has
 // no verdict: the two are mutually exclusive, hence one field and not two.
 export type WouldReturn = 'yes' | 'no' | 'maybe' | 'pending';
@@ -21,6 +23,9 @@ export interface Place {
 	id: string;
 	name: string;
 	description: string;
+	// Free text and a closed list. Either can be set without the other.
+	city?: string;
+	country?: CountryCode;
 	location?: string;
 	phone?: string;
 	phoneSecondary?: string;
@@ -47,6 +52,8 @@ export interface SharedPlace {
 	category: PlaceCategory;
 	// Only when the owner chose to share the notes — see share_description.
 	description?: string;
+	city?: string;
+	country?: CountryCode;
 	location?: string;
 	phone?: string;
 	phoneSecondary?: string;

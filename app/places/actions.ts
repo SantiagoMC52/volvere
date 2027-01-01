@@ -19,10 +19,13 @@ import {
 	setPlaceFavorite,
 	setPlaceShareDescription,
 	setPlaceShareToken,
+	setPlaceWouldReturn,
 	updatePlace as updatePlaceRow
 } from '@/lib/places';
 import { copySharedPlaceImages, getSharedPlace } from '@/lib/shared-places';
 import { getUser } from '@/lib/supabase/server';
+import { WOULD_RETURN_VALUES } from '@/lib/would-return';
+import type { WouldReturn } from '@/types/place';
 
 const UUID_PATTERN =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -175,6 +178,34 @@ export async function setFavorite(
 	return { ok: true };
 }
 
+// `value` is checked and not trusted: the argument comes from the network.
+export async function setWouldReturn(
+	id: string,
+	value: WouldReturn
+): Promise<{ ok: boolean }> {
+	const user = await getUser();
+	if (!user) {
+		console.error('[places] setWouldReturn: not signed in');
+		return { ok: false };
+	}
+
+	if (!WOULD_RETURN_VALUES.includes(value)) {
+		console.error('[places] setWouldReturn: invalid value');
+		return { ok: false };
+	}
+
+	try {
+		await setPlaceWouldReturn(id, value);
+	} catch (err) {
+		console.error('[places] setWouldReturn failed:', err);
+		return { ok: false };
+	}
+
+	revalidatePath('/');
+	revalidatePath(`/places/${id}`);
+	return { ok: true };
+}
+
 export type ShareLinkState = { ok: true; token: string } | { ok: false };
 
 // Idempotent on purpose: reopening the share dialog on a place that is already
@@ -294,6 +325,8 @@ export async function saveSharedPlace(
 		await insertPlace(user.id, id, {
 			name: shared.name,
 			description: shared.description ?? null,
+			city: shared.city ?? null,
+			country: shared.country ?? null,
 			location: shared.location ?? null,
 			phone: shared.phone ?? null,
 			phoneSecondary: shared.phoneSecondary ?? null,

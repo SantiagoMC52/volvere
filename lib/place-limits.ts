@@ -4,6 +4,7 @@
 
 export const NAME_MAX = 50;
 export const DESCRIPTION_MAX = 400;
+export const CITY_MAX = 80;
 
 // Sized for a pasted Google Maps URL, not for a typed street name.
 export const LOCATION_MAX = 500;

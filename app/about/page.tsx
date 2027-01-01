@@ -165,7 +165,8 @@ export default async function AboutPage() {
 						))}
 					>
 						También sirve para el hotel, el parking o aquella
-						tienda. Luego filtras por categoría o buscas por nombre.
+						tienda. Luego filtras por categoría o ciudad, o buscas
+						por nombre.
 					</Feature>
 					<Feature
 						title="Pasar un sitio a alguien"
