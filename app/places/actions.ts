@@ -294,6 +294,8 @@ export async function saveSharedPlace(
 		await insertPlace(user.id, id, {
 			name: shared.name,
 			description: shared.description ?? null,
+			city: shared.city ?? null,
+			country: shared.country ?? null,
 			location: shared.location ?? null,
 			phone: shared.phone ?? null,
 			phoneSecondary: shared.phoneSecondary ?? null,

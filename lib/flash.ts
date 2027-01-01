@@ -24,6 +24,10 @@ export const FLASH_MESSAGES = {
 		type: 'success',
 		description: 'Sitio añadido.'
 	},
+	'place-created-hidden': {
+		type: 'success',
+		description: 'Sitio añadido. No se ve con el filtro de lugar.'
+	},
 	'place-create-error': {
 		type: 'error',
 		description: 'Error al crear el sitio.'

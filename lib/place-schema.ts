@@ -6,7 +6,9 @@
 
 import { z } from 'zod';
 
+import { COUNTRY_CODES } from '@/lib/country';
 import {
+	CITY_MAX,
 	DESCRIPTION_MAX,
 	LOCATION_MAX,
 	NAME_MAX,
@@ -46,6 +48,8 @@ function phoneNumber() {
 const placeInputSchema = z.object({
 	name: z.string().trim().min(1).max(NAME_MAX),
 	description: optionalText(DESCRIPTION_MAX),
+	city: optionalText(CITY_MAX),
+	country: z.enum(COUNTRY_CODES),
 	// Free text on purpose: an address typed by hand is as valid here as a
 	// pasted link — see lib/location.ts, which decides between the two when
 	// rendering.
@@ -68,6 +72,8 @@ export function parsePlaceInput(formData: FormData): PlaceInputResult {
 	const result = placeInputSchema.safeParse({
 		name: formData.get('name'),
 		description: formData.get('description'),
+		city: formData.get('city'),
+		country: formData.get('country'),
 		location: formData.get('location'),
 		phone: formData.get('phone'),
 		phoneSecondary: formData.get('phoneSecondary'),

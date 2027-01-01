@@ -1,3 +1,5 @@
+import type { CountryCode } from '@/lib/country';
+import { toKnownCities, type KnownCity } from '@/lib/place-area';
 import { createClient } from '@/lib/supabase/server';
 import type { Place, PlaceCategory, WouldReturn } from '@/types/place';
 
@@ -9,6 +11,8 @@ interface PlaceRow {
 	id: string;
 	name: string;
 	description: string | null;
+	city: string | null;
+	country: CountryCode | null;
 	location: string | null;
 	phone: string | null;
 	phone_secondary: string | null;
@@ -23,7 +27,7 @@ interface PlaceRow {
 }
 
 const LIST_COLUMNS =
-	'id, name, description, location, phone, phone_secondary, url, would_return, category, created_at, is_favorite';
+	'id, name, description, city, country, location, phone, phone_secondary, url, would_return, category, created_at, is_favorite';
 
 // The token is the credential for a place's public link, and the listing hands
 // its rows to a client component: selecting it there would ship every token
@@ -36,6 +40,8 @@ function toPlace(row: PlaceRow): Place {
 		id: row.id,
 		name: row.name,
 		description: row.description ?? '',
+		city: row.city ?? undefined,
+		country: row.country ?? undefined,
 		location: row.location ?? undefined,
 		phone: row.phone ?? undefined,
 		phoneSecondary: row.phone_secondary ?? undefined,
@@ -89,6 +95,27 @@ export async function getPlaceById(id: string): Promise<Place | undefined> {
 	return data ? toPlace(data) : undefined;
 }
 
+// What the edit form suggests. The listing already has every place in hand and
+// works this out from them; the detail page only has its own.
+export async function getKnownCities(): Promise<KnownCity[]> {
+	const supabase = await createClient();
+	const { data, error } = await supabase
+		.from('places')
+		.select('city, country')
+		.not('city', 'is', null)
+		.order('created_at', { ascending: false });
+
+	if (error) {
+		// Only suggestions: not worth taking the whole page down for.
+		console.error('[places] getKnownCities failed:', error);
+		return [];
+	}
+
+	return toKnownCities(
+		(data ?? []) as { city: string; country: CountryCode | null }[]
+	);
+}
+
 // Whether a share link points at one of the caller's own places. RLS is what
 // answers: somebody else's row never comes back, whatever its token.
 export async function isOwnSharedPlace(token: string): Promise<boolean> {
@@ -111,6 +138,9 @@ export async function isOwnSharedPlace(token: string): Promise<boolean> {
 export interface PlaceInput {
 	name: string;
 	description: string | null;
+	city: string | null;
+	// The form always sends one; a copy of a shared place may not have it.
+	country: CountryCode | null;
 	location: string | null;
 	phone: string | null;
 	phoneSecondary: string | null;
@@ -123,6 +153,8 @@ function toRow(input: PlaceInput) {
 	return {
 		name: input.name,
 		description: input.description,
+		city: input.city,
+		country: input.country,
 		location: input.location,
 		phone: input.phone,
 		phone_secondary: input.phoneSecondary,

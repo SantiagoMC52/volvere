@@ -6,13 +6,15 @@ Cada usuario entra con su cuenta de Google y ve únicamente sus sitios.
 
 ## Qué hace
 
-**Listado.** Tarjetas con el nombre, las primeras líneas de las notas, el estado y la categoría. Buscador insensible a mayúsculas y acentos (`cordoba` encuentra `Córdoba`), filtros por estado y por categoría —comida, alojamiento, parking, ocio, compras u otros— y tres órdenes: más recientes, más antiguos o primero los que sí. Los sitios pendientes, los que aún no se han visitado, llevan borde discontinuo y su propio color para distinguirlos del resto. El estado de la vista viaja en la URL, así que se puede compartir o guardar como marcador.
+**Listado.** Tarjetas con el nombre, las primeras líneas de las notas, el estado y la categoría. Buscador insensible a mayúsculas y acentos (`cordoba` encuentra `Córdoba`), filtros por estado, por categoría —comida, alojamiento, parking, ocio, compras u otros— y por lugar, con las ciudades agrupadas por país y España elegida de entrada, y tres órdenes: más recientes, más antiguos o primero los que sí. Los sitios pendientes, los que aún no se han visitado, llevan borde discontinuo y su propio color para distinguirlos del resto. El estado de la vista viaja en la URL, así que se puede compartir o guardar como marcador.
 
 **Favoritos.** Un corazón en cada tarjeta y en el detalle marca los sitios que más gustan, con un toque y sin abrir el formulario. El botón «Favoritos» del listado deja solo esos y se combina con los demás filtros. Es independiente del estado: también se puede marcar un sitio pendiente.
 
+**Ciudad y país.** Aparte de la dirección, para responder a «¿qué tenía guardado en Lisboa?». El país es obligatorio, sale de una lista cerrada y empieza en España; la ciudad es opcional, sugiere las ya usadas y trae consigo su país.
+
 **Detalle.** Notas, ubicación, teléfono, web y galería de fotos. La ubicación admite una dirección escrita a mano o un enlace pegado de Google Maps, y en los dos casos acaba llevando a un mapa. Caben dos teléfonos —fijo y móvil—, cada uno como enlace `tel:` para llamar desde el móvil. Bajo el título, la fecha en que se guardó el sitio.
 
-**Compartir.** Un sitio se puede pasar a alguien sin cuenta: el botón genera un enlace de solo lectura que enseña nombre, categoría, ubicación, teléfonos, web y fotos. Las notas no viajan salvo que se active un interruptor en el propio diálogo, sitio por sitio; el veredicto, el favorito y la fecha no viajan nunca — son para uno mismo. El enlace se revoca cuando se quiera, y a partir de ahí deja de funcionar para todas las copias que se hayan repartido.
+**Compartir.** Un sitio se puede pasar a alguien sin cuenta: el botón genera un enlace de solo lectura que enseña nombre, categoría, ciudad, país, ubicación, teléfonos, web y fotos. Las notas no viajan salvo que se active un interruptor en el propio diálogo, sitio por sitio; el veredicto, el favorito y la fecha no viajan nunca — son para uno mismo. El enlace se revoca cuando se quiera, y a partir de ahí deja de funcionar para todas las copias que se hayan repartido.
 
 **Guardar un sitio compartido.** Quien abre un enlace con la sesión iniciada puede guardarlo en su lista con un botón. Se lleva una copia independiente de lo que enseña el enlace, fotos incluidas, y entra como pendiente. Sin sesión, la página ofrece entrar y vuelve al mismo sitio.
 
@@ -56,6 +58,8 @@ El middleware (`proxy.ts` en Next 16) refresca el token y redirige rutas privada
 | `user_id`           | uuid        | FK a `auth.users`, en cascada. Indexado: sostiene las políticas RLS |
 | `name`              | text        | Obligatorio, 1–50 caracteres                                        |
 | `description`       | text        | Opcional, ≤ 400                                                     |
+| `city`              | text        | Opcional, ≤ 80. Independiente de `location`                         |
+| `country`           | text        | ISO 3166-1 alfa-2. Obligatorio en el formulario, no en la tabla     |
 | `location`          | text        | Opcional, ≤ 500. Texto libre: dirección o enlace                    |
 | `phone`             | text        | Opcional, 6–15 dígitos sin prefijo ni separadores                   |
 | `phone_secondary`   | text        | Opcional, mismo formato que `phone`. Independiente de él            |
@@ -100,6 +104,8 @@ lib/
   supabase/               clientes de navegador, servidor y clave secreta
   places.ts               consultas a la tabla
   shared-places.ts        lectura por token de un enlace compartido
+  country.ts              lista de países y el país por defecto
+  place-area.ts           ciudad y país: sugerencias, textos y filtro
   place-schema.ts         validación con Zod (solo servidor)
   place-limits.ts         longitudes máximas, compartidas con el formulario
   images.ts               compresión y límites de las fotos
