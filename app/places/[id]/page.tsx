@@ -20,9 +20,10 @@ import { WouldReturnBadge } from '@/components/places/would-return-badge';
 import { formatDate } from '@/lib/dates';
 import { toLocationLink } from '@/lib/location';
 import { toPhoneList } from '@/lib/phone';
+import { formatArea } from '@/lib/place-area';
 import { toListHref } from '@/lib/place-filters';
 import { getPlaceImages } from '@/lib/place-images';
-import { getPlaceById } from '@/lib/places';
+import { getKnownCities, getPlaceById } from '@/lib/places';
 
 export default async function PlacePage({
 	params,
@@ -37,7 +38,10 @@ export default async function PlacePage({
 
 	// After notFound(), not alongside it: getPlaceById absorbs a malformed
 	// id, but querying the photos with one would throw.
-	const images = await getPlaceImages(id);
+	const [images, knownCities] = await Promise.all([
+		getPlaceImages(id),
+		getKnownCities()
+	]);
 
 	// `description` is '' rather than null when empty (see lib/places.ts), and a
 	// field holding only spaces should count as empty too.
@@ -47,6 +51,7 @@ export default async function PlacePage({
 	// end up pointing at a map. See lib/location.ts.
 	const locationLink = place.location && toLocationLink(place.location);
 
+	const area = formatArea(place);
 	const phones = toPhoneList(place);
 
 	const listHref = toListHref(await searchParams);
@@ -100,7 +105,11 @@ export default async function PlacePage({
 						hasNotes={description !== ''}
 						shareDescription={place.shareDescription}
 					/>
-					<PlaceFormDialog place={place} images={images} />
+					<PlaceFormDialog
+						place={place}
+						images={images}
+						knownCities={knownCities}
+					/>
 					<DeletePlaceButton
 						placeId={place.id}
 						placeName={place.name}
@@ -130,10 +139,17 @@ export default async function PlacePage({
 					icon={MapPinIcon}
 					empty="Sin ubicación."
 				>
-					{locationLink && (
-						<PlaceLink href={locationLink.href} external>
-							{locationLink.label}
-						</PlaceLink>
+					{(area || locationLink) && (
+						<div className="flex flex-col gap-1">
+							{area && (
+								<p className="text-sm wrap-anywhere">{area}</p>
+							)}
+							{locationLink && (
+								<PlaceLink href={locationLink.href} external>
+									{locationLink.label}
+								</PlaceLink>
+							)}
+						</div>
 					)}
 				</PlaceField>
 

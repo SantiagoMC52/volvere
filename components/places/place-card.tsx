@@ -1,8 +1,10 @@
+import { MapPinIcon } from 'lucide-react';
 import Link from 'next/link';
 
 import { FavoriteButton } from '@/components/places/favorite-button';
 import { PlaceCategoryBadge } from '@/components/places/place-category-badge';
 import { WouldReturnBadge } from '@/components/places/would-return-badge';
+import { formatShortArea } from '@/lib/place-area';
 import { cn } from '@/lib/utils';
 import type { Place, WouldReturn } from '@/types/place';
 
@@ -29,7 +31,10 @@ export function placeCardClassName(wouldReturn: WouldReturn): string {
 }
 
 interface PlaceCardContentProps {
-	place: Pick<Place, 'name' | 'description' | 'wouldReturn' | 'category'>;
+	place: Pick<
+		Place,
+		'name' | 'description' | 'wouldReturn' | 'category' | 'city' | 'country'
+	>;
 	heading?: 'h2' | 'p';
 }
 
@@ -38,6 +43,7 @@ export function PlaceCardContent({
 	heading: Heading = 'h2'
 }: PlaceCardContentProps) {
 	const description = place.description.trim();
+	const area = formatShortArea(place);
 
 	return (
 		<>
@@ -62,6 +68,15 @@ export function PlaceCardContent({
 			<div className="mt-auto flex flex-wrap items-center gap-1.5">
 				<WouldReturnBadge value={place.wouldReturn} />
 				<PlaceCategoryBadge value={place.category} />
+				{area && (
+					<span className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
+						<MapPinIcon
+							className="size-3 shrink-0"
+							aria-hidden="true"
+						/>
+						<span className="truncate">{area}</span>
+					</span>
+				)}
 			</div>
 		</>
 	);

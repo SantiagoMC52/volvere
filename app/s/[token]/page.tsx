@@ -16,6 +16,7 @@ import { PlaceLink } from '@/components/places/place-link';
 import { SaveSharedPlaceButton } from '@/components/places/save-shared-place-button';
 import { toLocationLink } from '@/lib/location';
 import { toPhoneList } from '@/lib/phone';
+import { formatArea } from '@/lib/place-area';
 import { isOwnSharedPlace } from '@/lib/places';
 import { getSharedPlace, getSharedPlaceImages } from '@/lib/shared-places';
 import { getClaims } from '@/lib/supabase/server';
@@ -57,6 +58,7 @@ export default async function SharedPlacePage({
 		signedIn && isOwnSharedPlace(token)
 	]);
 	const locationLink = place.location && toLocationLink(place.location);
+	const area = formatArea(place);
 	const phones = toPhoneList(place);
 
 	// Same rule as the owner's page for the text; the field itself only
@@ -112,10 +114,17 @@ export default async function SharedPlacePage({
 					icon={MapPinIcon}
 					empty="Sin ubicación."
 				>
-					{locationLink && (
-						<PlaceLink href={locationLink.href} external>
-							{locationLink.label}
-						</PlaceLink>
+					{(area || locationLink) && (
+						<div className="flex flex-col gap-1">
+							{area && (
+								<p className="text-sm wrap-anywhere">{area}</p>
+							)}
+							{locationLink && (
+								<PlaceLink href={locationLink.href} external>
+									{locationLink.label}
+								</PlaceLink>
+							)}
+						</div>
 					)}
 				</PlaceField>
 

@@ -4,6 +4,7 @@ import {
 	ArrowUpDownIcon,
 	HeartIcon,
 	ListFilterIcon,
+	MapPinIcon,
 	SearchIcon,
 	TagIcon,
 	XIcon
@@ -21,23 +22,34 @@ import { Input } from '@/components/ui/input';
 import {
 	Select,
 	SelectContent,
+	SelectGroup,
 	SelectItem,
+	SelectLabel,
 	SelectTrigger,
 	SelectValue
 } from '@/components/ui/select';
+import { countryLabel, HOME_COUNTRY } from '@/lib/country';
 import {
 	PLACE_CATEGORY_VALUES,
 	placeCategoryLabel
 } from '@/lib/place-category';
 import {
+	formatShortArea,
+	matchesArea,
+	toAreaGroups,
+	toKnownCities,
+	type Area
+} from '@/lib/place-area';
+import {
 	CATEGORY_PARAM,
+	AREA_PARAM,
 	FAVORITE_PARAM,
 	FILTER_PARAMS,
 	QUERY_PARAM,
 	SORT_PARAM,
 	STATUS_PARAM
 } from '@/lib/place-filters';
-import { cn } from '@/lib/utils';
+import { cn, normalize } from '@/lib/utils';
 import { wouldReturnLabel } from '@/lib/would-return';
 import type { Place, PlaceCategory, WouldReturn } from '@/types/place';
 
@@ -84,21 +96,21 @@ function optionOrDefault<T extends string>(
 	return options.some(option => option.value === raw) ? (raw as T) : fallback;
 }
 
-// Accent- and case-insensitive: "cordoba" should still find "Córdoba".
-function normalize(value: string): string {
-	return value
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '')
-		.toLowerCase();
-}
-
 function matchesQuery(place: Place, query: string): boolean {
 	if (!query) {
 		return true;
 	}
 
 	const haystack = normalize(
-		`${place.name} ${place.location ?? ''} ${place.description}`
+		[
+			place.name,
+			place.city,
+			place.country && countryLabel[place.country],
+			place.location,
+			place.description
+		]
+			.filter(Boolean)
+			.join(' ')
 	);
 	return haystack.includes(normalize(query));
 }
@@ -152,12 +164,53 @@ export function PlacesList({ places }: PlacesListProps) {
 			'all'
 		)
 	);
+	const areaGroups = useMemo(() => toAreaGroups(places), [places]);
+
+	// What the closed select reads. Away from its heading a city needs its
+	// country back, or the two Córdobas would look the same.
+	const areaFilters = useMemo(
+		() => [
+			{ value: 'all', label: 'Todos los lugares' },
+			...areaGroups.flatMap(({ country, cities }) => [
+				...(country
+					? [
+							{
+								value: country as string,
+								label: countryLabel[country]
+							}
+						]
+					: []),
+				...cities.map(({ value, city }) => ({
+					value,
+					label: formatShortArea({ city, country })
+				}))
+			])
+		],
+		[areaGroups]
+	);
+
+	// Opens on the home country, where nearly every place is. Resolved here
+	// rather than left to the check below, so that saving the first place there
+	// doesn't suddenly hide all the others.
+	const [areaChoice, setAreaChoice] = useState(() =>
+		optionOrDefault(
+			areaFilters,
+			searchParams.get(AREA_PARAM) ?? HOME_COUNTRY,
+			'all'
+		)
+	);
 	const [favoritesOnly, setFavoritesOnly] = useState(
 		() => searchParams.get(FAVORITE_PARAM) === '1'
 	);
 	const [sort, setSort] = useState(() =>
 		optionOrDefault(SORT_OPTIONS, searchParams.get(SORT_PARAM), 'recent')
 	);
+
+	const knownCities = useMemo(() => toKnownCities(places), [places]);
+
+	// Checked on every render and not just when read from the URL: editing or
+	// deleting the last place of an area takes its option away.
+	const area = optionOrDefault(areaFilters, areaChoice, 'all');
 
 	// Only drives the toolbar's separating border: a permanent one would draw a
 	// line across the design while it still sits in the flow. No CSS selector
@@ -196,6 +249,10 @@ export function PlacesList({ places }: PlacesListProps) {
 		if (category !== 'all') {
 			params.set(CATEGORY_PARAM, category);
 		}
+		// Against its own default: here it is 'all' that has to be spelled out.
+		if (area !== HOME_COUNTRY) {
+			params.set(AREA_PARAM, area);
+		}
 		if (favoritesOnly) {
 			params.set(FAVORITE_PARAM, '1');
 		}
@@ -204,7 +261,7 @@ export function PlacesList({ places }: PlacesListProps) {
 		}
 
 		return params.toString();
-	}, [query, status, category, favoritesOnly, sort]);
+	}, [query, status, category, area, favoritesOnly, sort]);
 
 	const [linkSearch, setLinkSearch] = useState(filterSearch);
 
@@ -238,7 +295,7 @@ export function PlacesList({ places }: PlacesListProps) {
 		return () => clearTimeout(timeout);
 	}, [filterSearch]);
 
-	const filtered = useMemo(
+	const matchingAnywhere = useMemo(
 		() =>
 			places.filter(
 				place =>
@@ -248,6 +305,14 @@ export function PlacesList({ places }: PlacesListProps) {
 					(!favoritesOnly || place.favorite)
 			),
 		[places, query, status, category, favoritesOnly]
+	);
+
+	const filtered = useMemo(
+		() =>
+			area === 'all'
+				? matchingAnywhere
+				: matchingAnywhere.filter(place => matchesArea(place, area)),
+		[matchingAnywhere, area]
 	);
 
 	// getPlaces() already returns newest first, so 'oldest' is that same list
@@ -275,13 +340,30 @@ export function PlacesList({ places }: PlacesListProps) {
 
 	const filtersActive =
 		query !== '' || status !== 'all' || category !== 'all' || favoritesOnly;
+	const areaLabel = areaFilters.find(option => option.value === area)?.label;
 	const noFavoritesYet =
 		favoritesOnly && !places.some(place => place.favorite);
+
+	// The area is on from the start, so a place saved abroad would otherwise
+	// look as if it had never been saved.
+	function announceCreated(created: Area) {
+		if (area === 'all' || matchesArea(created, area)) {
+			showFlash('place-created');
+			return;
+		}
+
+		showFlash('place-created-hidden', {
+			label: 'Ver',
+			onClick: () => setAreaChoice(created.country ?? 'all')
+		});
+	}
 
 	function clearFilters() {
 		setQuery('');
 		setStatus('all');
 		setCategory('all');
+		// Back to how the list opens, not to everywhere.
+		setAreaChoice(HOME_COUNTRY);
 		setFavoritesOnly(false);
 	}
 
@@ -293,7 +375,10 @@ export function PlacesList({ places }: PlacesListProps) {
 				</p>
 
 				<div className="flex flex-col">
-					<PlaceFormDialog />
+					<PlaceFormDialog
+						knownCities={knownCities}
+						onCreated={announceCreated}
+					/>
 				</div>
 			</div>
 
@@ -403,6 +488,63 @@ export function PlacesList({ places }: PlacesListProps) {
 						</SelectContent>
 					</Select>
 
+					{/* Nothing to choose from until some place says where it is. */}
+					{areaGroups.length > 0 && (
+						<Select
+							items={areaFilters}
+							value={area}
+							onValueChange={value =>
+								setAreaChoice(value ?? 'all')
+							}
+						>
+							<SelectTrigger
+								size="sm"
+								aria-label="Filtrar por lugar"
+								className="min-h-9 max-w-52 sm:min-h-0"
+							>
+								<MapPinIcon
+									className="text-muted-foreground size-3.5"
+									aria-hidden="true"
+								/>
+								<SelectValue className="min-w-0 truncate" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="all">
+									Todos los lugares
+								</SelectItem>
+								{areaGroups.map(({ country, cities }) => (
+									<SelectGroup
+										key={country ?? 'none'}
+										className="px-0"
+									>
+										{/* With a single country the heading
+										    would only repeat the obvious. */}
+										{areaGroups.length > 1 && (
+											<SelectLabel>
+												{country
+													? countryLabel[country]
+													: 'Sin país'}
+											</SelectLabel>
+										)}
+										{country && (
+											<SelectItem value={country}>
+												Todo {countryLabel[country]}
+											</SelectItem>
+										)}
+										{cities.map(({ value, city }) => (
+											<SelectItem
+												key={value}
+												value={value}
+											>
+												{city}
+											</SelectItem>
+										))}
+									</SelectGroup>
+								))}
+							</SelectContent>
+						</Select>
+					)}
+
 					<Select
 						items={SORT_OPTIONS}
 						value={sort}
@@ -432,7 +574,8 @@ export function PlacesList({ places }: PlacesListProps) {
 					</Select>
 
 					{/* Last on purpose: on a phone it fills the gap beside the sort
-					    select, where first it pushed the bar to a third row. */}
+					    select, where first it pushed the bar to a third row. With
+					    the area filter showing, there is a third row either way. */}
 					<Button
 						variant="outline"
 						size="sm"
@@ -463,16 +606,31 @@ export function PlacesList({ places }: PlacesListProps) {
 					<p className="text-muted-foreground max-w-sm text-sm text-balance">
 						{noFavoritesYet
 							? 'Aún no tienes favoritos. Toca el corazón de un sitio para guardarlo aquí.'
-							: 'Ningún sitio coincide con la búsqueda o el filtro.'}
+							: matchingAnywhere.length > 0
+								? `Nada en ${areaLabel}, pero sí en otros lugares.`
+								: 'Ningún sitio coincide con la búsqueda o el filtro.'}
 					</p>
-					{filtersActive && (
+					{/* The area is on without anybody having chosen it, so when
+					    it is what hides the results, widening it comes before
+					    throwing the search away. */}
+					{matchingAnywhere.length > 0 ? (
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={clearFilters}
+							onClick={() => setAreaChoice('all')}
 						>
-							Limpiar filtros
+							Ver en todos los lugares ({matchingAnywhere.length})
 						</Button>
+					) : (
+						filtersActive && (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={clearFilters}
+							>
+								Limpiar filtros
+							</Button>
+						)
 					)}
 				</div>
 			) : (

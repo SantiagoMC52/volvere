@@ -3,6 +3,7 @@ import { firstParam } from '@/lib/utils';
 export const QUERY_PARAM = 'q';
 export const STATUS_PARAM = 'status';
 export const CATEGORY_PARAM = 'category';
+export const AREA_PARAM = 'area';
 export const FAVORITE_PARAM = 'fav';
 export const SORT_PARAM = 'sort';
 
@@ -10,6 +11,7 @@ export const FILTER_PARAMS = [
 	QUERY_PARAM,
 	STATUS_PARAM,
 	CATEGORY_PARAM,
+	AREA_PARAM,
 	FAVORITE_PARAM,
 	SORT_PARAM
 ] as const;
