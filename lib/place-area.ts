@@ -86,28 +86,37 @@ export function formatShortArea(area: Area): string {
 		: formatArea(area);
 }
 
-export interface AreaGroup {
-	// Absent for the cities saved without a country.
-	country?: CountryCode;
-	cities: { value: string; city: string }[];
+// The two options of the filter that are neither a country nor a city.
+export const ANY_AREA = 'all';
+const NO_COUNTRY = 'none';
+
+// One row of the listing's filter: a country, or a city under it.
+export interface AreaOption {
+	// Also what travels in the URL.
+	value: string;
+	// What the row says, right below its country.
+	name: string;
+	// What the closed filter says. Away from its country a city needs it back,
+	// or the two Córdobas would look the same.
+	label: string;
+	isCity: boolean;
+	// What the filter's own search looks through. A country answers to its
+	// cities too, so that a city found is never left without its heading.
+	keywords: string;
 }
 
-// How a city reads in the filter and in the URL: "ES:cordoba". A country on its
-// own is just its code, which can't be mistaken for one of these.
+// "ES:cordoba". A country on its own is just its code, which can't be mistaken
+// for one of these.
 function cityValue(city: string, country?: CountryCode): string {
 	return `${country ?? ''}:${cityKey(city)}`;
 }
 
-// The countries and cities in use: the home country first, then the rest
-// alphabetically, and whatever has no country at the end.
-export function toAreaGroups(places: Area[]): AreaGroup[] {
+// The countries in use, each followed by its cities: the home country first,
+// then the rest alphabetically, and whatever has no country at the end.
+export function toAreaOptions(places: Area[]): AreaOption[] {
 	const groups = new Map<CountryCode | undefined, Map<string, string>>();
 
 	for (const { city, country } of places) {
-		if (!city && !country) {
-			continue;
-		}
-
 		const cities = groups.get(country) ?? new Map<string, string>();
 		groups.set(country, cities);
 
@@ -119,26 +128,51 @@ export function toAreaGroups(places: Area[]): AreaGroup[] {
 
 	const rank = (country?: CountryCode) =>
 		country === HOME_COUNTRY ? 0 : country ? 1 : 2;
-	const label = (country?: CountryCode) =>
-		country ? countryLabel[country] : '';
+	const nameOf = (country?: CountryCode) =>
+		country ? countryLabel[country] : 'Sin país';
 
-	return [...groups]
-		.sort(
-			([a], [b]) =>
-				rank(a) - rank(b) || label(a).localeCompare(label(b), 'es')
-		)
-		.map(([country, cities]) => ({
-			country,
-			cities: [...cities]
-				.map(([value, city]) => ({ value, city }))
-				.sort((a, b) => a.city.localeCompare(b.city, 'es'))
-		}));
+	const byCountry = [...groups].sort(
+		([a], [b]) =>
+			rank(a) - rank(b) || nameOf(a).localeCompare(nameOf(b), 'es')
+	);
+
+	return [
+		{
+			value: ANY_AREA,
+			name: 'Todos los lugares',
+			label: 'Todos los lugares',
+			isCity: false,
+			keywords: 'Todos los lugares'
+		},
+		...byCountry.flatMap(([country, cities]) => {
+			const name = nameOf(country);
+
+			return [
+				{
+					value: country ?? NO_COUNTRY,
+					name,
+					label: name,
+					isCity: false,
+					keywords: [name, ...cities.values()].join(' ')
+				},
+				...[...cities]
+					.sort(([, a], [, b]) => a.localeCompare(b, 'es'))
+					.map(([value, city]) => ({
+						value,
+						name: city,
+						label: formatShortArea({ city, country }),
+						isCity: true,
+						keywords: `${city} ${name}`
+					}))
+			];
+		})
+	];
 }
 
-export function matchesArea(place: Area, value: string): boolean {
+export function matchesArea({ city, country }: Area, value: string): boolean {
 	return (
-		place.country === value ||
-		(place.city !== undefined &&
-			cityValue(place.city, place.country) === value)
+		value === ANY_AREA ||
+		value === (country ?? NO_COUNTRY) ||
+		(city !== undefined && value === cityValue(city, country))
 	);
 }

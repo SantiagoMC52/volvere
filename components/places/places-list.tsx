@@ -4,7 +4,6 @@ import {
 	ArrowUpDownIcon,
 	HeartIcon,
 	ListFilterIcon,
-	MapPinIcon,
 	SearchIcon,
 	TagIcon,
 	XIcon
@@ -14,6 +13,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { setFavorite } from '@/app/places/actions';
 import { showFlash } from '@/components/flash-toast';
+import { PlaceAreaFilter } from '@/components/places/place-area-filter';
 import { PlaceCard } from '@/components/places/place-card';
 import { PlaceFormDialog } from '@/components/places/place-form-dialog';
 import { PlacesEmptyState } from '@/components/places/places-empty-state';
@@ -22,9 +22,7 @@ import { Input } from '@/components/ui/input';
 import {
 	Select,
 	SelectContent,
-	SelectGroup,
 	SelectItem,
-	SelectLabel,
 	SelectTrigger,
 	SelectValue
 } from '@/components/ui/select';
@@ -34,9 +32,9 @@ import {
 	placeCategoryLabel
 } from '@/lib/place-category';
 import {
-	formatShortArea,
+	ANY_AREA,
 	matchesArea,
-	toAreaGroups,
+	toAreaOptions,
 	toKnownCities,
 	type Area
 } from '@/lib/place-area';
@@ -164,39 +162,16 @@ export function PlacesList({ places }: PlacesListProps) {
 			'all'
 		)
 	);
-	const areaGroups = useMemo(() => toAreaGroups(places), [places]);
-
-	// What the closed select reads. Away from its heading a city needs its
-	// country back, or the two Córdobas would look the same.
-	const areaFilters = useMemo(
-		() => [
-			{ value: 'all', label: 'Todos los lugares' },
-			...areaGroups.flatMap(({ country, cities }) => [
-				...(country
-					? [
-							{
-								value: country as string,
-								label: countryLabel[country]
-							}
-						]
-					: []),
-				...cities.map(({ value, city }) => ({
-					value,
-					label: formatShortArea({ city, country })
-				}))
-			])
-		],
-		[areaGroups]
-	);
+	const areaOptions = useMemo(() => toAreaOptions(places), [places]);
 
 	// Opens on the home country, where nearly every place is. Resolved here
 	// rather than left to the check below, so that saving the first place there
 	// doesn't suddenly hide all the others.
 	const [areaChoice, setAreaChoice] = useState(() =>
 		optionOrDefault(
-			areaFilters,
+			areaOptions,
 			searchParams.get(AREA_PARAM) ?? HOME_COUNTRY,
-			'all'
+			ANY_AREA
 		)
 	);
 	const [favoritesOnly, setFavoritesOnly] = useState(
@@ -210,7 +185,7 @@ export function PlacesList({ places }: PlacesListProps) {
 
 	// Checked on every render and not just when read from the URL: editing or
 	// deleting the last place of an area takes its option away.
-	const area = optionOrDefault(areaFilters, areaChoice, 'all');
+	const area = optionOrDefault(areaOptions, areaChoice, ANY_AREA);
 
 	// Only drives the toolbar's separating border: a permanent one would draw a
 	// line across the design while it still sits in the flow. No CSS selector
@@ -249,7 +224,7 @@ export function PlacesList({ places }: PlacesListProps) {
 		if (category !== 'all') {
 			params.set(CATEGORY_PARAM, category);
 		}
-		// Against its own default: here it is 'all' that has to be spelled out.
+		// Against its own default: here it is ANY_AREA that has to be spelled out.
 		if (area !== HOME_COUNTRY) {
 			params.set(AREA_PARAM, area);
 		}
@@ -308,10 +283,7 @@ export function PlacesList({ places }: PlacesListProps) {
 	);
 
 	const filtered = useMemo(
-		() =>
-			area === 'all'
-				? matchingAnywhere
-				: matchingAnywhere.filter(place => matchesArea(place, area)),
+		() => matchingAnywhere.filter(place => matchesArea(place, area)),
 		[matchingAnywhere, area]
 	);
 
@@ -340,21 +312,21 @@ export function PlacesList({ places }: PlacesListProps) {
 
 	const filtersActive =
 		query !== '' || status !== 'all' || category !== 'all' || favoritesOnly;
-	const areaLabel = areaFilters.find(option => option.value === area)?.label;
+	const areaLabel = areaOptions.find(option => option.value === area)?.label;
 	const noFavoritesYet =
 		favoritesOnly && !places.some(place => place.favorite);
 
 	// The area is on from the start, so a place saved abroad would otherwise
 	// look as if it had never been saved.
 	function announceCreated(created: Area) {
-		if (area === 'all' || matchesArea(created, area)) {
+		if (matchesArea(created, area)) {
 			showFlash('place-created');
 			return;
 		}
 
 		showFlash('place-created-hidden', {
 			label: 'Ver',
-			onClick: () => setAreaChoice(created.country ?? 'all')
+			onClick: () => setAreaChoice(created.country ?? ANY_AREA)
 		});
 	}
 
@@ -488,61 +460,13 @@ export function PlacesList({ places }: PlacesListProps) {
 						</SelectContent>
 					</Select>
 
-					{/* Nothing to choose from until some place says where it is. */}
-					{areaGroups.length > 0 && (
-						<Select
-							items={areaFilters}
+					{/* "Everywhere" and a single country is no choice at all. */}
+					{areaOptions.length > 2 && (
+						<PlaceAreaFilter
+							options={areaOptions}
 							value={area}
-							onValueChange={value =>
-								setAreaChoice(value ?? 'all')
-							}
-						>
-							<SelectTrigger
-								size="sm"
-								aria-label="Filtrar por lugar"
-								className="min-h-9 max-w-52 sm:min-h-0"
-							>
-								<MapPinIcon
-									className="text-muted-foreground size-3.5"
-									aria-hidden="true"
-								/>
-								<SelectValue className="min-w-0 truncate" />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="all">
-									Todos los lugares
-								</SelectItem>
-								{areaGroups.map(({ country, cities }) => (
-									<SelectGroup
-										key={country ?? 'none'}
-										className="px-0"
-									>
-										{/* With a single country the heading
-										    would only repeat the obvious. */}
-										{areaGroups.length > 1 && (
-											<SelectLabel>
-												{country
-													? countryLabel[country]
-													: 'Sin país'}
-											</SelectLabel>
-										)}
-										{country && (
-											<SelectItem value={country}>
-												Todo {countryLabel[country]}
-											</SelectItem>
-										)}
-										{cities.map(({ value, city }) => (
-											<SelectItem
-												key={value}
-												value={value}
-											>
-												{city}
-											</SelectItem>
-										))}
-									</SelectGroup>
-								))}
-							</SelectContent>
-						</Select>
+							onChange={setAreaChoice}
+						/>
 					)}
 
 					<Select
@@ -617,7 +541,7 @@ export function PlacesList({ places }: PlacesListProps) {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() => setAreaChoice('all')}
+							onClick={() => setAreaChoice(ANY_AREA)}
 						>
 							Ver en todos los lugares ({matchingAnywhere.length})
 						</Button>
