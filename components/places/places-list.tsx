@@ -349,6 +349,7 @@ export function PlacesList({ places }: PlacesListProps) {
 				<div className="flex flex-col">
 					<PlaceFormDialog
 						knownCities={knownCities}
+						existingPlaces={places}
 						onCreated={announceCreated}
 					/>
 				</div>
