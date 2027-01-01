@@ -11,7 +11,7 @@ import type { Place, WouldReturn } from '@/types/place';
 // Same hues as WouldReturnBadge (see the palette note in
 // app/globals.css), used here as a solid strip instead of a text/tint pair —
 // the card gives its status colour away before you even read the badge.
-const STATUS_ACCENT: Record<WouldReturn, string> = {
+export const STATUS_ACCENT: Record<WouldReturn, string> = {
 	yes: 'bg-status-yes',
 	no: 'bg-status-no',
 	maybe: 'bg-status-maybe',

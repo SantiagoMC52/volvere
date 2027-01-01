@@ -10,6 +10,7 @@ import { notFound } from 'next/navigation';
 
 import { DeletePlaceButton } from '@/components/places/delete-place-button';
 import { FavoriteButton } from '@/components/places/favorite-button';
+import { PendingVerdict } from '@/components/places/pending-verdict';
 import { PlaceCategoryBadge } from '@/components/places/place-category-badge';
 import { PlaceField } from '@/components/places/place-field';
 import { PlaceFormDialog } from '@/components/places/place-form-dialog';
@@ -116,6 +117,10 @@ export default async function PlacePage({
 					/>
 				</div>
 			</header>
+
+			{place.wouldReturn === 'pending' && (
+				<PendingVerdict placeId={place.id} />
+			)}
 
 			<PlaceField
 				label="Notas"

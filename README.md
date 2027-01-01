@@ -6,7 +6,7 @@ Cada usuario entra con su cuenta de Google y ve únicamente sus sitios.
 
 ## Qué hace
 
-**Listado.** Tarjetas con el nombre, las primeras líneas de las notas, el estado y la categoría. Buscador insensible a mayúsculas y acentos (`cordoba` encuentra `Córdoba`), filtros por estado, por categoría —comida, alojamiento, parking, ocio, compras u otros— y por lugar, con las ciudades agrupadas por país y España elegida de entrada, y tres órdenes: más recientes, más antiguos o primero los que sí. Los sitios pendientes, los que aún no se han visitado, llevan borde discontinuo y su propio color para distinguirlos del resto. El estado de la vista viaja en la URL, así que se puede compartir o guardar como marcador.
+**Listado.** Tarjetas con el nombre, las primeras líneas de las notas, el estado y la categoría. Buscador insensible a mayúsculas y acentos (`cordoba` encuentra `Córdoba`), filtros por estado, por categoría —comida, alojamiento, parking, ocio, compras u otros— y por lugar, con las ciudades agrupadas por país y España elegida de entrada, y tres órdenes: más recientes, más antiguos o primero los que sí. Los sitios pendientes, los que aún no se han visitado, llevan borde discontinuo y su propio color para distinguirlos del resto; en su detalle, tres botones les ponen veredicto sin abrir el formulario. El estado de la vista viaja en la URL, así que se puede compartir o guardar como marcador.
 
 **Favoritos.** Un corazón en cada tarjeta y en el detalle marca los sitios que más gustan, con un toque y sin abrir el formulario. El botón «Favoritos» del listado deja solo esos y se combina con los demás filtros. Es independiente del estado: también se puede marcar un sitio pendiente.
 
