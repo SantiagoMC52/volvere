@@ -22,7 +22,7 @@ Cada usuario entra con su cuenta de Google y ve únicamente sus sitios.
 
 **Alta, edición y borrado** en un diálogo, sin cambiar de página. El botón de guardar está inactivo mientras no haya un cambio real, así que abrir un sitio para mirarlo y cerrarlo no reescribe la fila.
 
-**Aviso de duplicados.** Al añadir un sitio cuyo nombre ya está en la lista, el formulario lo avisa con un enlace al que existe. Ignora acentos, artículos y palabras como «restaurante», y tiene en cuenta la ciudad. Es solo un aviso: no impide guardar.
+**Aviso de duplicados.** Al añadir un sitio cuyo nombre ya está en la lista, el formulario lo avisa con un enlace al que existe. Ignora acentos, artículos y palabras como «restaurante», y tiene en cuenta la ciudad. También avisa al abrir un enlace compartido de un sitio que ya se tiene. Es solo un aviso: no impide guardar.
 
 **Fotos.** Hasta cinco por sitio. Se comprimen en el navegador a JPEG de 1600 px antes de subirse — una foto de móvil de 4 MB se queda en unos 300 KB — y se suben directamente a Storage, sin pasar por el servidor. Los HEIC de iPhone se convierten en el propio navegador.
 

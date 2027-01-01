@@ -1,3 +1,5 @@
+import { HOME_COUNTRY, type CountryCode } from '@/lib/country';
+import { ANY_AREA } from '@/lib/place-area';
 import { firstParam } from '@/lib/utils';
 
 export const QUERY_PARAM = 'q';
@@ -30,4 +32,12 @@ export function toListHref(params: SearchParams): string {
 
 	const query = search.toString();
 	return query ? `/?${query}` : '/';
+}
+
+// A place's page, whose way back leads to a listing where that place shows. The
+// listing opens on the home country, which hides anything from elsewhere.
+export function toPlaceHref(id: string, country?: CountryCode): string {
+	return country === HOME_COUNTRY
+		? `/places/${id}`
+		: `/places/${id}?${AREA_PARAM}=${country ?? ANY_AREA}`;
 }
