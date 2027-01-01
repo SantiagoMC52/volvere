@@ -48,6 +48,14 @@ export const FLASH_MESSAGES = {
 		type: 'error',
 		description: 'Error al eliminar el sitio.'
 	},
+	'verdict-saved': {
+		type: 'success',
+		description: 'Ya no está pendiente.'
+	},
+	'verdict-error': {
+		type: 'error',
+		description: 'No se ha podido cambiar el estado.'
+	},
 	'favorite-removed': {
 		type: 'info',
 		description: 'Quitado de favoritos.'

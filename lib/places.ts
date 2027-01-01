@@ -219,6 +219,23 @@ export async function setPlaceFavorite(
 	}
 }
 
+// Also its own write, for the same reason as the heart: it is set from the
+// detail page, without the rest of the form.
+export async function setPlaceWouldReturn(
+	id: string,
+	wouldReturn: WouldReturn
+): Promise<void> {
+	const supabase = await createClient();
+	const { error } = await supabase
+		.from('places')
+		.update({ would_return: wouldReturn })
+		.eq('id', id);
+
+	if (error) {
+		throw new Error(`No se ha podido cambiar el estado: ${error.message}`);
+	}
+}
+
 // Writing a token publishes the place; writing null revokes every copy of the
 // link that was ever handed out. `toRow` deliberately doesn't carry these
 // columns, so editing a place leaves its link alone.
