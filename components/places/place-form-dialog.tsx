@@ -20,6 +20,7 @@ import {
 	type PlaceFormState
 } from '@/app/places/actions';
 import { showFlash } from '@/components/flash-toast';
+import { DuplicateWarning } from '@/components/places/duplicate-warning';
 import { PlaceAreaFields } from '@/components/places/place-area-fields';
 import {
 	PlaceImagesField,
@@ -49,6 +50,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { HOME_COUNTRY, type CountryCode } from '@/lib/country';
 import type { Area, KnownCity } from '@/lib/place-area';
+import { findDuplicates } from '@/lib/place-duplicates';
 import {
 	DESCRIPTION_MAX,
 	LOCATION_MAX,
@@ -173,6 +175,8 @@ interface PlaceFormDialogProps {
 	images?: PlaceImage[];
 	// Cities already in use, offered as suggestions.
 	knownCities?: KnownCity[];
+	// What a new place is checked against, to warn that it may be saved already.
+	existingPlaces?: Place[];
 	// Takes over announcing a new place, for a caller that may not be showing
 	// it. Without it the dialog shows its own toast.
 	onCreated?: (area: Area) => void;
@@ -182,6 +186,7 @@ export function PlaceFormDialog({
 	place,
 	images = [],
 	knownCities = [],
+	existingPlaces = [],
 	onCreated
 }: PlaceFormDialogProps) {
 	const [open, setOpen] = useState(false);
@@ -234,7 +239,9 @@ export function PlaceFormDialog({
 	const [picked, setPicked] = useState<PickedImage[]>(() =>
 		toPickedImages(images)
 	);
-	const [nameLength, setNameLength] = useState(() => place?.name.length ?? 0);
+	// A copy for the counter and the duplicate check; the input itself stays
+	// uncontrolled.
+	const [typedName, setTypedName] = useState(() => place?.name ?? '');
 	const [descriptionLength, setDescriptionLength] = useState(
 		() => place?.description.length ?? 0
 	);
@@ -309,7 +316,7 @@ export function PlaceFormDialog({
 		setLastOpen(open);
 		if (open) {
 			setPicked(toPickedImages(images));
-			setNameLength(place?.name.length ?? 0);
+			setTypedName(place?.name ?? '');
 			setDescriptionLength(place?.description.length ?? 0);
 			setFieldsDirty(false);
 			setShowSecondPhone(Boolean(place?.phoneSecondary));
@@ -408,6 +415,16 @@ export function PlaceFormDialog({
 				image.kind === 'new' || image.path !== images[index]?.path
 		);
 
+	// Not while saving: the list refreshes with the new place in it just before
+	// the dialog closes, and the place would be a duplicate of itself.
+	const duplicates =
+		open && !place && !pending
+			? findDuplicates(
+					{ name: typedName, city, country: country ?? undefined },
+					existingPlaces
+				)
+			: [];
+
 	// Adding a place is always saveable; there is nothing to compare against.
 	const dirty =
 		!place ||
@@ -489,8 +506,8 @@ export function PlaceFormDialog({
 									aria-live="polite"
 									className="text-muted-foreground text-xs"
 								>
-									{nameLength >= NAME_COUNTER_FROM &&
-										`${nameLength}/${NAME_MAX}`}
+									{typedName.length >= NAME_COUNTER_FROM &&
+										`${typedName.length}/${NAME_MAX}`}
 								</span>
 							</div>
 							<Input
@@ -498,13 +515,12 @@ export function PlaceFormDialog({
 								name="name"
 								maxLength={NAME_MAX}
 								onChange={event =>
-									setNameLength(
-										event.currentTarget.value.length
-									)
+									setTypedName(event.currentTarget.value)
 								}
 								defaultValue={place?.name}
 								required
 							/>
+							<DuplicateWarning duplicates={duplicates} />
 						</div>
 
 						<div className="flex flex-col gap-1.5">
